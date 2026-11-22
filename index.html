@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>EDGE DUEL — 2-Player Minimalist 1v1 Fighter</title>
+  <link rel="stylesheet" href="style.css?v=2.7">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud" aria-label="Kampfstatus">
+      <!-- Player 1 -->
+      <div class="fighter-hud p1-hud">
+        <div class="fighter-meta">
+          <div class="fighter-identity">
+            <span class="badge p1-badge" id="p1-hud-badge">P1</span>
+            <span class="fighter-name" id="p1-hud-name">KARMESIN</span>
+          </div>
+          <div class="round-pips" id="p1-rounds" aria-label="Spieler 1 Rundensiege">
+            <span class="pip"></span>
+            <span class="pip"></span>
+          </div>
+        </div>
+        <div class="hp-track">
+          <div class="hp-trail" id="p1-hp-trail"></div>
+          <div class="hp-fill p1-fill" id="p1-hp-fill"></div>
+          <span class="hp-value" id="p1-hp-text">100</span>
+        </div>
+        <div class="sub-bars">
+          <div class="energy-track" title="Spezial-Energie (50% Welle / 100% Overdrive)">
+            <div class="energy-fill p1-energy" id="p1-energy-fill"></div>
+            <span class="energy-tick"></span>
+          </div>
+          <span class="meter-label" id="p1-energy-label">0%</span>
+        </div>
+      </div>
+
+      <!-- Center Timer & Round -->
+      <div class="center-hud">
+        <div class="round-label" id="round-label">RUNDE 1</div>
+        <div class="timer-box" id="timer-display">60</div>
+        <div class="hud-actions">
+          <button id="btn-sound" class="icon-btn" type="button" title="Ton an/aus (M)" aria-label="Ton umschalten">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause">⏸</button>
+          <button id="btn-save-hud" class="icon-btn" type="button" title="Speicherstände verwalten" aria-label="Speicherstände">💾</button>
+          <button id="btn-ach-hud" class="icon-btn" type="button" title="Erfolge / Achievements" aria-label="Erfolge">🏆</button>
+          <button id="btn-touch-toggle" class="icon-btn" type="button" title="Touch-Steuerung an/aus" aria-label="Touch-Steuerung">📱</button>
+          <button id="btn-shop-hud" class="coin-pill" type="button" title="Shop öffnen">🪙 <span id="hud-coins">0</span></button>
+          <button id="btn-updates" class="version-pill" type="button" title="Was wurde upgedatet?">v2.7 <span class="update-dot" id="update-dot"></span></button>
+        </div>
+      </div>
+
+      <!-- Player 2 -->
+      <div class="fighter-hud p2-hud">
+        <div class="fighter-meta">
+          <div class="round-pips" id="p2-rounds" aria-label="Spieler 2 Rundensiege">
+            <span class="pip"></span>
+            <span class="pip"></span>
+          </div>
+          <div class="fighter-identity">
+            <span class="fighter-name" id="p2-hud-name">KOBALT</span>
+            <span class="badge p2-badge" id="p2-hud-badge">P2</span>
+          </div>
+        </div>
+        <div class="hp-track hp-track-right">
+          <div class="hp-trail" id="p2-hp-trail"></div>
+          <div class="hp-fill p2-fill" id="p2-hp-fill"></div>
+          <span class="hp-value" id="p2-hp-text">100</span>
+        </div>
+        <div class="sub-bars sub-bars-right">
+          <span class="meter-label" id="p2-energy-label">0%</span>
+          <div class="energy-track energy-track-right" title="Spezial-Energie (50% Welle / 100% Overdrive)">
+            <div class="energy-fill p2-energy" id="p2-energy-fill"></div>
+            <span class="energy-tick"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Arena Canvas Stage -->
+    <main class="stage-wrapper">
+      <canvas id="game-canvas" width="1120" height="580" aria-label="Edge Duel Kampfarena"></canvas>
+
+      <!-- Floating Round / KO Banner -->
+      <div class="banner-overlay hidden" id="round-banner" aria-live="polite">
+        <div class="banner-sub" id="banner-sub">RUNDE 1</div>
+        <div class="banner-main" id="banner-main">FIGHT!</div>
+      </div>
+
+      <!-- Live Achievement Toast -->
+      <div class="ach-toast hidden" id="ach-toast" aria-live="polite"></div>
+
+      <!-- Story Cutscene Overlay (Cinema Letterbox + Dialogue) -->
+      <div class="cutscene-overlay hidden" id="cutscene-overlay" aria-live="polite">
+        <div class="cutscene-bar-top">
+          <span class="cutscene-scene-tag" id="cutscene-scene-tag">PROLOG</span>
+          <button type="button" class="cutscene-skip-btn" id="btn-cutscene-skip">Überspringen ⏭</button>
+        </div>
+        <div class="cutscene-box" id="cutscene-box">
+          <div class="cutscene-speaker-row">
+            <span class="dot" id="cutscene-dot"></span>
+            <span class="cutscene-speaker" id="cutscene-speaker">ERZÄHLER</span>
+          </div>
+          <p class="cutscene-text" id="cutscene-text"></p>
+          <div class="cutscene-footer">
+            <span class="cutscene-hint">Tippen / Enter / Leertaste</span>
+            <button type="button" class="primary-btn btn-sm" id="btn-cutscene-next">Weiter ▸</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Multi-Touch Gamepad Overlay -->
+      <div class="touch-controls hidden" id="touch-controls" aria-label="Touch-Steuerung">
+        <div class="touch-left">
+          <button type="button" class="touch-btn touch-block" data-action="block">🛡<span>BLOCK</span></button>
+          <div class="touch-dpad">
+            <button type="button" class="touch-btn touch-dir" data-action="left" aria-label="Links">◀</button>
+            <button type="button" class="touch-btn touch-dir" data-action="right" aria-label="Rechts">▶</button>
+          </div>
+        </div>
+        <div class="touch-right">
+          <div class="touch-row">
+            <button type="button" class="touch-btn touch-act" data-action="jump">⬆<span>JUMP</span></button>
+            <button type="button" class="touch-btn touch-act" data-action="dash">💨<span>DASH</span></button>
+            <button type="button" class="touch-btn touch-special" id="touch-special-btn" data-action="special">⚡<span>SPEC</span></button>
+          </div>
+          <div class="touch-row">
+            <button type="button" class="touch-btn touch-primary" data-action="light">LEICHT</button>
+            <button type="button" class="touch-btn touch-heavy" data-action="heavy">SCHWER</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start / Pause / Match Over Modal -->
+      <div class="modal-overlay" id="menu-overlay">
+        <div class="modal-card">
+          <div class="brand-row">
+            <span class="brand-mark p1-mark"></span>
+            <h1 class="brand-title" id="menu-title">EDGE DUEL</h1>
+            <span class="brand-mark p2-mark"></span>
+          </div>
+          <p class="menu-subtitle" id="menu-subtitle">Minimalistisches 1v1 Kampfspiel · Best of 3</p>
+          <div class="reward-banner hidden" id="reward-banner"></div>
+
+          <!-- Mode, Difficulty, Stage & Controls Presets -->
+          <div class="picker-row">
+            <div class="stage-picker" id="mode-picker">
+              <span class="section-label">MODUS</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Spielmodus wählen">
+                <button type="button" class="mode-btn active" data-mode="pvp">2P Lokal</button>
+                <button type="button" class="mode-btn" data-mode="ai">1P vs. KI</button>
+                <button type="button" class="mode-btn" data-mode="story">Story</button>
+                <button type="button" class="mode-btn" data-mode="online">Online</button>
+              </div>
+            </div>
+            <div class="stage-picker hidden" id="difficulty-picker">
+              <span class="section-label">KI-STÄRKE</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="KI-Schwierigkeit wählen">
+                <button type="button" class="diff-btn" data-diff="easy">Leicht</button>
+                <button type="button" class="diff-btn active" data-diff="medium">Mittel</button>
+                <button type="button" class="diff-btn" data-diff="hard">Schwer</button>
+              </div>
+            </div>
+            <div class="stage-picker" id="stage-picker">
+              <span class="section-label">ARENA</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Arena wählen">
+                <button type="button" class="stage-btn active" data-stage="dojo" title="Klassisch 1v1">Dojo</button>
+                <button type="button" class="stage-btn" data-stage="skyline" title="3 Plattform-Ebenen">Plattformen</button>
+                <button type="button" class="stage-btn" data-stage="bridge" title="Ring-Out Abgründe links & rechts">Brücke</button>
+                <button type="button" class="stage-btn" data-stage="foundry" title="Mit Sprungfeldern">Schmiede</button>
+                <button type="button" class="stage-btn" data-stage="glacier" title="Rutschiges Eis">Gletscher</button>
+                <button type="button" class="stage-btn" data-stage="citadel" title="Bewegliche Plattformen & Sprungfeld">Zitadelle</button>
+                <button type="button" class="stage-btn" data-stage="volcano" title="Lava-Grube + Sprungfelder (Shop)">Vulkan</button>
+                <button type="button" class="stage-btn" data-stage="moon" title="Niedrige Schwerkraft (Shop)">Mondbasis</button>
+                <button type="button" class="stage-btn" data-stage="hyper" title="+40% Energie + 3 Sprungfelder (Shop)">Hyper-Arena</button>
+              </div>
+            </div>
+            <div class="stage-picker" id="layout-picker">
+              <span class="section-label">TASTATUR</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Tastatur-Layout wählen">
+                <button type="button" class="layout-btn active" data-layout="numpad">Mit Numpad</button>
+                <button type="button" class="layout-btn" data-layout="laptop">Laptop</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Character Selectors -->
+          <div class="picker-row">
+            <div class="stage-picker" id="p1-char-picker">
+              <span class="section-label"><span class="dot p1-dot inline-dot"></span> P1 CHARAKTER</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Spieler 1 Charakter">
+                <button type="button" class="char-btn active" data-player="p1" data-char="karmesin">Karmesin</button>
+                <button type="button" class="char-btn" data-player="p1" data-char="phantom">Phantom</button>
+                <button type="button" class="char-btn" data-player="p1" data-char="titan">Titan</button>
+                <button type="button" class="char-btn" data-player="p1" data-char="volt">Volt</button>
+                <button type="button" class="char-btn" data-player="p1" data-char="blutmond">Blutmond</button>
+              </div>
+            </div>
+            <div class="stage-picker" id="p2-char-picker">
+              <span class="section-label"><span class="dot p2-dot inline-dot"></span> P2 CHARAKTER</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Spieler 2 Charakter">
+                <button type="button" class="char-btn" data-player="p2" data-char="karmesin">Karmesin</button>
+                <button type="button" class="char-btn active" data-player="p2" data-char="phantom">Phantom</button>
+                <button type="button" class="char-btn" data-player="p2" data-char="titan">Titan</button>
+                <button type="button" class="char-btn" data-player="p2" data-char="volt">Volt</button>
+                <button type="button" class="char-btn" data-player="p2" data-char="blutmond">Blutmond</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weapon Selectors -->
+          <div class="picker-row weapon-row">
+            <div class="stage-picker" id="p1-weapon-picker">
+              <span class="section-label"><span class="dot p1-dot inline-dot"></span> P1 WAFFE</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Spieler 1 Waffe wählen">
+                <button type="button" class="weapon-btn active" data-player="p1" data-weapon="katana">Katana</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="hammer">Hammer</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="daggers">Dolche</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="spear">Speer</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="scythe">Sense</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="gauntlets">Fäuste</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="bow">Bogen</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="whip">Peitsche</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="greatsword">Großschwert</button>
+              </div>
+            </div>
+            <div class="stage-picker" id="p2-weapon-picker">
+              <span class="section-label"><span class="dot p2-dot inline-dot"></span> P2 WAFFE</span>
+              <div class="stage-buttons" role="radiogroup" aria-label="Spieler 2 Waffe wählen">
+                <button type="button" class="weapon-btn active" data-player="p2" data-weapon="katana">Katana</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="hammer">Hammer</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="daggers">Dolche</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="spear">Speer</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="scythe">Sense</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="gauntlets">Fäuste</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="bow">Bogen</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="whip">Peitsche</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="greatsword">Großschwert</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weapon Info Strip (shows unique Passive & Specials of selected weapon) -->
+          <div class="weapon-info-strip" id="weapon-info-strip"></div>
+
+          <!-- Online Lobby Panel (shown in Online mode) -->
+          <div class="online-card hidden" id="online-panel">
+            <div class="online-row">
+              <button type="button" class="primary-btn btn-sm" id="btn-create-room">RAUM ERSTELLEN</button>
+              <div class="join-box">
+                <input type="text" id="input-room-code" maxlength="4" placeholder="CODE" aria-label="Raum-Code">
+                <button type="button" class="secondary-btn btn-sm" id="btn-join-room">BEITRETEN</button>
+              </div>
+              <button type="button" class="secondary-btn btn-sm hidden" id="btn-leave-room">Verlassen</button>
+            </div>
+            <div class="online-invite hidden" id="online-invite-row">
+              <span class="room-code-badge" id="online-room-code">----</span>
+              <input type="text" id="online-invite-url" readonly aria-label="Einladungslink">
+              <button type="button" class="secondary-btn btn-sm" id="btn-copy-link">Link kopieren</button>
+            </div>
+            <div class="online-status" id="online-status">Erstelle einen Raum oder tritt mit einem 4-stelligen Code bei.</div>
+          </div>
+
+          <!-- Story Briefing Card (shown in Story mode) -->
+          <div class="story-card hidden" id="story-panel">
+            <div class="story-top">
+              <span class="story-chapter" id="story-chapter-title">KAPITEL 1 · DER SCHATTENLÄUFER</span>
+              <div class="story-steps" id="story-steps" aria-label="Story-Kapitel wählen"></div>
+            </div>
+            <p class="story-context" id="story-context"></p>
+            <div class="story-rival-row">
+              <span class="story-rival-mark" id="story-rival-mark"></span>
+              <div>
+                <div class="story-rival-name" id="story-rival-name">VEX</div>
+                <div class="story-rival-meta" id="story-rival-meta">Waffe: Dolche · Arena: Dojo · 95 LP</div>
+              </div>
+            </div>
+            <p class="story-quote" id="story-quote">„Du kommst zu spät, Karmesin.“</p>
+          </div>
+
+          <!-- Controls Reference (Click any key to rebind) -->
+          <div class="controls-grid">
+            <div class="controls-col p1-col">
+              <div class="controls-header">
+                <span><span class="dot p1-dot"></span> SPIELER 1 (KARMESIN)</span>
+                <span class="rebind-hint">Klick zum Ändern</span>
+              </div>
+              <ul id="p1-controls-list"></ul>
+            </div>
+            <div class="controls-col p2-col">
+              <div class="controls-header" id="p2-controls-header">
+                <span><span class="dot p2-dot"></span> SPIELER 2 (KOBALT)</span>
+                <span class="rebind-hint">Klick zum Ändern</span>
+              </div>
+              <ul id="p2-controls-list"></ul>
+            </div>
+          </div>
+
+          <div class="tip-strip">
+            <strong>Tipp:</strong> Kurz vor einem Treffer Block drücken (<kbd>S</kbd> / <kbd>↓</kbd>) löst einen <strong>Perfekten Parry</strong> aus – 0 Schaden, +35% Energie &amp; betäubt den Gegner!
+          </div>
+
+          <div class="menu-actions">
+            <button type="button" class="primary-btn" id="btn-start">KAMPF STARTEN <span class="key-hint">Enter</span></button>
+            <button type="button" class="secondary-btn hidden" id="btn-resume">WEITERSPIELEN <span class="key-hint">Esc</span></button>
+            <button type="button" class="secondary-btn" id="btn-save">💾 SLOTS <span class="key-hint" id="active-slot-tag">Slot 1</span></button>
+            <button type="button" class="secondary-btn" id="btn-ach">🏆 ERFOLGE <span class="key-hint" id="ach-count-tag">0/10</span></button>
+            <button type="button" class="secondary-btn" id="btn-shop">SHOP <span class="key-hint">🪙 <span id="menu-coins">0</span></span></button>
+            <button type="button" class="secondary-btn" id="btn-changelog">UPDATES <span class="key-hint" id="menu-version-tag">v2.7</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Achievements Modal -->
+      <div class="modal-overlay hidden" id="ach-overlay" role="dialog" aria-label="Erfolge">
+        <div class="modal-card shop-card">
+          <div class="changelog-header">
+            <h2>🏆 ERFOLGE (<span id="ach-modal-count">0/10</span>)</h2>
+            <button type="button" class="secondary-btn" id="btn-close-ach">Schließen</button>
+          </div>
+          <div class="ach-grid" id="ach-list"></div>
+        </div>
+      </div>
+
+      <!-- Save Slots Modal -->
+      <div class="modal-overlay hidden" id="slots-overlay" role="dialog" aria-label="Speicherstände">
+        <div class="modal-card shop-card">
+          <div class="changelog-header">
+            <h2>SPEICHERSTÄNDE (3 SLOTS)</h2>
+            <button type="button" class="secondary-btn" id="btn-close-slots">Schließen</button>
+          </div>
+          <p class="shop-hint">Wechsle jederzeit zwischen 3 unabhängigen Spielständen – jeder Slot hat eigene Münzen, Shop-Käufe &amp; Story-Fortschritt.</p>
+          <div class="slots-list" id="slots-list"></div>
+        </div>
+      </div>
+
+      <!-- Shop Modal -->
+      <div class="modal-overlay hidden" id="shop-overlay" role="dialog" aria-label="Shop">
+        <div class="modal-card shop-card">
+          <div class="changelog-header">
+            <div class="shop-title-row">
+              <h2>SHOP</h2>
+              <span class="coin-pill coin-pill-lg">🪙 <span id="shop-coins">0</span> Münzen</span>
+            </div>
+            <button type="button" class="secondary-btn" id="btn-close-shop">Schließen</button>
+          </div>
+          <p class="shop-hint">Verdiene Münzen durch Siege – stärkere KI-Gegner, 2:0-Siege &amp; hohe Rest-LP geben hohe Boni!</p>
+          <div class="shop-sections" id="shop-sections"></div>
+        </div>
+      </div>
+
+      <!-- Changelog / Update-Log Modal -->
+      <div class="modal-overlay hidden" id="changelog-overlay" role="dialog" aria-label="Update-Verlauf">
+        <div class="modal-card changelog-card">
+          <div class="changelog-header">
+            <h2>UPDATE-VERLAUF</h2>
+            <button type="button" class="secondary-btn" id="btn-close-changelog">Schließen</button>
+          </div>
+          <div class="changelog-list" id="changelog-list"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Compact Footer Controls Strip -->
+    <footer class="footer-strip" id="footer-controls">
+      <span><strong>P1:</strong> WASD · C/E Leicht · V/F Schwer · Shift/Space Dash · Q/X Spezial</span>
+      <span class="divider">|</span>
+      <span><strong>P2:</strong> Pfeile · Num 1/4 Leicht · Num 2/5 Schwer · Num 0/3 Dash · Num Enter/6 Spezial</span>
+      <span class="divider">|</span>
+      <span><strong>Esc</strong> Pause · <strong>M</strong> Ton</span>
+    </footer>
+  </div>
+
+  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script defer src="js/Audio.js?v=2.7"></script>
+  <script defer src="js/Particles.js?v=2.7"></script>
+  <script defer src="js/Arena.js?v=2.7"></script>
+  <script defer src="js/Weapons.js?v=2.7"></script>
+  <script defer src="js/Characters.js?v=2.7"></script>
+  <script defer src="js/Story.js?v=2.7"></script>
+  <script defer src="js/Cutscene.js?v=2.7"></script>
+  <script defer src="js/Shop.js?v=2.7"></script>
+  <script defer src="js/Achievements.js?v=2.7"></script>
+  <script defer src="js/Online.js?v=2.7"></script>
+  <script defer src="js/Changelog.js?v=2.7"></script>
+  <script defer src="js/Fighter.js?v=2.7"></script>
+  <script defer src="js/AI.js?v=2.7"></script>
+  <script defer src="js/Game.js?v=2.7"></script>
+  <script defer src="js/main.js?v=2.7"></script>
+</body>
+</html>

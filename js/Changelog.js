@@ -1,0 +1,164 @@
+window.EdgeDuel = window.EdgeDuel || {};
+
+(function (ns) {
+  const CURRENT_VERSION = 'v2.7';
+
+  const CHANGELOG = [
+    {
+      version: 'v2.7',
+      title: 'Geheime Charakter-Waffen-Booster',
+      highlights: [
+        'Jeder der 5 Charaktere hat jetzt eine geheime Lieblingswaffe mit verstecktem Synergie-Booster!',
+        'Finde selbst heraus, welche Charakter + Waffen-Kombis zusammenpassen – beim Entdecken gibt es ein geheimes Achievement (+75 🪙), einen goldenen Booster-Hinweis & eine goldene Aura im Kampf!'
+      ]
+    },
+    {
+      version: 'v2.6',
+      title: '5 Spielbare Charaktere & 10 Achievements',
+      highlights: [
+        '5 einzigartige Charaktere mit eigenem Design & passiver Fähigkeit: KARMESIN (Konter-Meister), PHANTOM (Schattenschritt), TITAN (125 LP & Eisenhaut), VOLT (+40% Energie) & BLUTMOND (Combo-Lebensdurst)',
+        '10 Achievements / Erfolge mit Münz-Belohnungen (+30 bis +300 🪙), Live-Toast-Popup & neuem 🏆 Erfolge-Menü'
+      ]
+    },
+    {
+      version: 'v2.5',
+      title: 'Waffen-, Spieler- & Boss-Soundeffekte + Freeze-Fix',
+      highlights: [
+        'Jede Waffe hat jetzt eigene Schwung- & Treffer-Sounds (Katana, Hammer, Dolche, Peitsche, Laser-Bogen, Sense, Fäuste)',
+        'Eigene Boss-Sounds (Vulkanus-Grollen, Astra-Finsternis-Akkord, Chronos-Uhrwerk-Gong) + Cutscene-Stimmen-Blips für dich & alle Gegner!',
+        'Zusätzliche Spieler-Sounds: Landen, Doppelsprung, Sprungfelder, Lebensraub-Heilung & Münzen-Klingeln',
+        'Start-Freeze aus v2.4 komplett behoben'
+      ]
+    },
+    {
+      version: 'v2.4',
+      title: 'Animierte Story-Cutscenes & Custom-Boss-Arenen',
+      highlights: [
+        'Prolog-Cutscene & Kapitel-Cutscenes mit Kino-Balken & Dialogbox – du erfährst genau, wie du durch den Riss im Siegel der Kanten hierher gekommen bist!',
+        '3 eigene Custom-Boss-Arenen für alle großen Story-Bosse: Magma-Thron (Vulkanus), Mond-Finsternis (Astra) & Zeit-Nexus mit lebendigem Uhrwerk (Endboss Chronos)'
+      ]
+    },
+    {
+      version: 'v2.3',
+      title: '3 Speicherstände & Erweiterter 8-Kapitel Story-Modus',
+      highlights: [
+        '3 unabhängige Speicher-Slots (Slot 1–3) im neuen 💾 Speicherstände-Menü: Wechseln, Speichern & Löschen mit Vorschau (Münzen, Kapitel, Zeit)',
+        'Story-Modus massiv erweitert auf 8 Kapitel quer durch alle Maps & Waffen (inkl. Vulkan, Mondbasis & Hyper-Arena Finale)',
+        'Neue Story-Prologe, Sieges-Epiloge, Erstabschluss-Münzboni, freie Kapitel-Auswahl & Boss-Zorn-Phase ab Kapitel 6!'
+      ]
+    },
+    {
+      version: 'v2.2',
+      title: 'Spielstand-Löschen-Button',
+      highlights: [
+        'Neuer 🗑️-Button im Menü (mit Sicherheitsabfrage), um Münzen, Shop-Käufe, Story-Fortschritt & Keybinds komplett zurückzusetzen'
+      ]
+    },
+    {
+      version: 'v2.1',
+      title: '3 Neue Waffen, 3 Freischaltbare Maps & Rebalancing',
+      highlights: [
+        '3 brandneue Shop-Waffen: Laser-Bogen (750 🪙), Ketten-Peitsche (950 🪙) & legendäres Plasma-Großschwert (1.300 🪙)',
+        '3 neue freischaltbare Premium-Maps im Shop: Vulkan (Lava-Grube!), Mondbasis (niedrige Schwerkraft!) & Hyper-Arena (+40% Energie!)',
+        'Höhere Shop-Preise für alle bestehenden Waffen, Skins & Upgrades für längere Motivation'
+      ]
+    },
+    {
+      version: 'v2.0',
+      title: 'Zero-Lag Online-Engine (Client-Prediction & TCP_NODELAY)',
+      highlights: [
+        'Sofortige lokale Reaktion am Handy (Client-Side Prediction): Dein eigener Kämpfer reagiert jetzt mit 0 ms Verzögerung auf jede Touch-Eingabe!',
+        'Server-Optimierung (TCP_NODELAY) entfernt 40–200 ms TCP-Puffer-Verzögerung bei WebSockets',
+        'Sofortiger Input-Versand direkt beim Antippen + 30 Hz Host-Sync mit weicher Korrektur'
+      ]
+    },
+    {
+      version: 'v1.9',
+      title: 'Handy-Online-Fix, Smooth-Sync & Speicher-Knopf',
+      highlights: [
+        'Neuer 💾 Speicher-Knopf im HUD & Menü – speichert Münzen, Shop-Käufe, Story-Kapitel, Waffe & Keybinds sofort mit Bestätigung',
+        'Online-Modus für Handys massiv verbessert: 80% weniger Datenverkehr (Input nur bei Änderung), flüssige Bewegungs-Interpolation & Banner-Sync (Runde/Fight/K.O.)',
+        'Cache-Fix (?v=1.9) gegen eingefrorene Handy-Browser nach Updates'
+      ]
+    },
+    {
+      version: 'v1.8',
+      title: 'Handy-Steuerung & Alle Browser',
+      highlights: [
+        'Vollständige Multi-Touch-Steuerung fürs Handy (Links/Rechts, Sprung, Block/Parry, Leicht, Schwer, Dash & Spezial – gleichzeitig bedienbar!)',
+        'Touch-Steuerung erscheint automatisch auf Smartphones/Tablets oder per 📱-Button im HUD',
+        'Volle Browser-Kompatibilität (iOS Safari, Android Chrome, Firefox, Edge) inkl. Canvas-Polyfill, dvh-Viewport & iOS-Audio-Unlock'
+      ]
+    },
+    {
+      version: 'v1.7',
+      title: 'Online-Multiplayer & Einladungslink',
+      highlights: [
+        'Neuer Online-Modus: Erstelle einen Raum mit 4-stelligem Code oder schicke Freunden direkt den Einladungslink',
+        'Echtzeit 1v1 über WebSockets – beide Spieler nutzen ihre eigenen Tasten am eigenen PC/Laptop',
+        'Live-Ping-Anzeige & automatischer Raum-Beitritt über ?room=CODE Links'
+      ]
+    },
+    {
+      version: 'v1.6',
+      title: 'Münzen-System & Shop',
+      highlights: [
+        'Verdiene Münzen für jeden Sieg – stärkere Bots (Leicht/Mittel/Schwer/Story) geben deutlich mehr Münzen',
+        'Dominanz-Boni: Extra-Münzen für 2:0-Siege, hohe Rest-LP & Perfekte Runden',
+        'Neuer Shop: Schalte 2 Spezialwaffen frei (Seelen-Sense mit Lebensraub & Titan-Fäuste mit +50% Energie/Supernova), 5 Kämpfer-Skins & permanente Upgrades'
+      ]
+    },
+    {
+      version: 'v1.5',
+      title: 'Einzigartige Waffen-Mechaniken & Update-Log',
+      highlights: [
+        'Katana: Blutung (Schaden über Zeit) + Blitz-Iai-Durchstoß als Overdrive',
+        'Hammer: Super-Armor beim schweren Schlag + Boden-Schockwellen in beide Richtungen + Meteor-Beben',
+        'Dolche: Dreifachsprung, -35% Dash-Cooldown, 3er-Kunai-Fächer & Backstab-Teleport als Overdrive',
+        'Speer: Sweetspot-Krit (+30% Schaden auf Spitzen-Distanz), Heranzieh-Speer & Lanzen-Vorstoß',
+        'Neues Update-Log direkt im Spiel (immer sichtbar über den Versions-Button)'
+      ]
+    },
+    {
+      version: 'v1.4',
+      title: '6 neue & überarbeitete Maps',
+      highlights: [
+        'Dojo, Plattformen, Brücke (Ring-Out Abgrund!), Schmiede (Sprungfelder), Gletscher (Glatteis) & Zitadelle (bewegliche Plattformen)',
+        'Eigene Architektur-Hintergründe, Farbpaletten & Story-Einbindung'
+      ]
+    },
+    {
+      version: 'v1.3',
+      title: '4 Waffen & Story-Modus',
+      highlights: [
+        '4 wählbare Waffen (Katana, Hammer, Dolche, Speer) mit eigener Grafik',
+        '4-Kapitel Story-Kampagne gegen Vex, Orion, Bastion & Großmeister Chronos'
+      ]
+    },
+    {
+      version: 'v1.2',
+      title: 'Freie Keybinds & Singleplayer-KI',
+      highlights: [
+        'Alle Tasten per Klick frei belegbar inkl. automatischem Speichern & Konfliktschutz',
+        'Singleplayer-Modus (1P vs. KI) mit 3 Schwierigkeitsgraden (Leicht, Mittel, Schwer)'
+      ]
+    },
+    {
+      version: 'v1.1',
+      title: 'Ergonomische Steuerung',
+      highlights: [
+        'Entzerrte Tastatur-Layouts (Mit Numpad & Laptop) für maximalen Abstand zwischen beiden Spielern'
+      ]
+    },
+    {
+      version: 'v1.0',
+      title: 'EDGE DUEL Release',
+      highlights: [
+        'Minimalistisches 2D 1v1 Kampfspiel mit 3er-Combo, Schwerem Schlag, Dash (i-Frames), Block & Perfektem Parry'
+      ]
+    }
+  ];
+
+  ns.CURRENT_VERSION = CURRENT_VERSION;
+  ns.CHANGELOG = CHANGELOG;
+})(window.EdgeDuel);

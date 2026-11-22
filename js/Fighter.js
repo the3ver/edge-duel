@@ -1,0 +1,1171 @@
+window.EdgeDuel = window.EdgeDuel || {};
+
+(function (ns) {
+  const GRAVITY = 2100;
+  const MOVE_SPEED = 365;
+  const JUMP_VEL = -760;
+  const DASH_SPEED = 860;
+  const DASH_DURATION = 0.14;
+  const DASH_COOLDOWN = 0.65;
+  const PARRY_WINDOW = 0.15;
+
+  const MOVES = {
+    light1: {
+      name: 'light1',
+      damage: 8,
+      knockbackX: 220,
+      knockbackY: -90,
+      startup: 0.075,
+      active: 0.085,
+      recovery: 0.14,
+      reach: 74,
+      height: 54,
+      hitstun: 0.22,
+      hitstop: 0.045,
+      energyGain: 12,
+      heavy: false,
+      guardDamage: 14,
+      lunge: 90
+    },
+    light2: {
+      name: 'light2',
+      damage: 9,
+      knockbackX: 250,
+      knockbackY: -120,
+      startup: 0.07,
+      active: 0.09,
+      recovery: 0.15,
+      reach: 78,
+      height: 58,
+      hitstun: 0.24,
+      hitstop: 0.05,
+      energyGain: 14,
+      heavy: false,
+      guardDamage: 16,
+      lunge: 120
+    },
+    light3: {
+      name: 'light3',
+      damage: 12,
+      knockbackX: 430,
+      knockbackY: -260,
+      startup: 0.09,
+      active: 0.1,
+      recovery: 0.24,
+      reach: 86,
+      height: 66,
+      hitstun: 0.34,
+      hitstop: 0.075,
+      energyGain: 18,
+      heavy: true,
+      guardDamage: 24,
+      lunge: 170
+    },
+    heavy: {
+      name: 'heavy',
+      damage: 19,
+      knockbackX: 540,
+      knockbackY: -310,
+      startup: 0.22,
+      active: 0.11,
+      recovery: 0.32,
+      reach: 98,
+      height: 76,
+      hitstun: 0.42,
+      hitstop: 0.1,
+      energyGain: 22,
+      heavy: true,
+      guardDamage: 52,
+      lunge: 220
+    },
+    overdrive: {
+      name: 'overdrive',
+      damage: 28,
+      knockbackX: 680,
+      knockbackY: -360,
+      startup: 0.15,
+      active: 0.16,
+      recovery: 0.3,
+      reach: 124,
+      height: 86,
+      hitstun: 0.55,
+      hitstop: 0.13,
+      energyGain: 0,
+      heavy: true,
+      guardDamage: 85,
+      lunge: 620
+    }
+  };
+
+  class Fighter {
+    constructor(id, name, color, darkColor, startX, facing, controls) {
+      this.id = id;
+      this.name = name;
+      this.color = color;
+      this.darkColor = darkColor;
+      this.startX = startX;
+      this.startFacing = facing;
+      this.controls = controls;
+
+      this.w = 40;
+      this.h = 74;
+      this.maxHp = 100;
+      this.maxGuard = 100;
+      this.roundsWon = 0;
+
+      this.weaponKey = 'katana';
+      this.weapon = ns.getWeapon('katana');
+      this.moves = ns.buildWeaponMoves(MOVES, 'katana');
+
+      this.characterKey = 'karmesin';
+      this.character = ns.getCharacter ? ns.getCharacter('karmesin') : {
+        key: 'karmesin', name, baseHp: 100, speedMult: 1, dashCooldownMult: 1,
+        dashInvulnBonus: 0, guardMult: 1, energyMult: 1, parryEnergy: 35, counterBonus: 0.25, comboHeal: 0, visorStyle: 'classic'
+      };
+
+      this.synergy = null;
+      this.refreshSynergy();
+      this.reset(startX, 486, facing);
+    }
+
+    refreshSynergy() {
+      this.synergy = ns.getSecretSynergy ? ns.getSecretSynergy(this.characterKey, this.weaponKey) : null;
+      const base = ns.buildWeaponMoves(MOVES, this.weaponKey);
+      if (this.synergy) {
+        const s = this.synergy;
+        for (const m of Object.values(base)) {
+          if (s.damageMult) m.damage = Math.round(m.damage * s.damageMult);
+          if (s.reachMult) m.reach = Math.round(m.reach * s.reachMult);
+          if (s.knockbackMult) m.knockbackX = Math.round(m.knockbackX * s.knockbackMult);
+          if (s.guardMult) m.guardDamage = Math.round(m.guardDamage * s.guardMult);
+        }
+      }
+      this.moves = base;
+    }
+
+    setCharacter(charKey, keepColor = false) {
+      if (!ns.getCharacter) return;
+      const ch = ns.getCharacter(charKey);
+      this.characterKey = ch.key;
+      this.character = ch;
+      this.name = ch.name;
+      if (!keepColor) {
+        this.color = ch.color;
+        this.darkColor = ch.darkColor;
+      }
+      this.maxHp = ch.baseHp;
+      this.maxGuard = Math.round(100 * ch.guardMult);
+      this.refreshSynergy();
+    }
+
+    setWeapon(weaponKey) {
+      this.weaponKey = ns.WEAPONS[weaponKey] ? weaponKey : 'katana';
+      this.weapon = ns.getWeapon(this.weaponKey);
+      this.refreshSynergy();
+    }
+
+    reset(x, y, facing) {
+      this.x = x;
+      this.y = y;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = facing;
+      this.grounded = true;
+      this.jumpsLeft = this.weapon ? this.weapon.maxJumps : 2;
+
+      this.hp = this.maxHp;
+      this.energy = 0;
+      this.guard = this.maxGuard;
+      this.bleedTimer = 0;
+      this.bleedTickTimer = 0;
+
+      this.state = 'idle'; // idle | run | jump | block | attack | dash | hitstun | stunned | ko
+      this.stateTimer = 0;
+      this.blockHeldTime = 0;
+      this.parryTimer = 0;
+      this.invulnTimer = 0;
+      this.dashCooldown = 0;
+      this.afterimageTimer = 0;
+
+      // Attack / Combo
+      this.currentMove = null;
+      this.moveTime = 0;
+      this.moveHasHit = false;
+      this.comboStep = 0;
+      this.comboWindow = 0;
+      this.bufferedAction = null;
+      this.bufferTimer = 0;
+
+      // Visual juice
+      this.scaleX = 1;
+      this.scaleY = 1;
+      this.flashTimer = 0;
+      this.comboCounter = 0;
+      this.comboDisplayTimer = 0;
+      this.dropThroughTimer = 0;
+    }
+
+    buffer(action) {
+      this.bufferedAction = action;
+      this.bufferTimer = 0.14;
+    }
+
+    canAct() {
+      return this.state === 'idle' || this.state === 'run' || this.state === 'jump' || this.state === 'block';
+    }
+
+    update(dt, input, opponent, arena, particles, sound, spawnProjectile) {
+      this._sound = sound;
+      // Timers
+      if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+      if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+      if (this.parryTimer > 0) this.parryTimer = Math.max(0, this.parryTimer - dt);
+      if (this.flashTimer > 0) this.flashTimer = Math.max(0, this.flashTimer - dt);
+      if (this.comboWindow > 0) {
+        this.comboWindow -= dt;
+        if (this.comboWindow <= 0) this.comboStep = 0;
+      }
+      if (this.comboDisplayTimer > 0) {
+        this.comboDisplayTimer -= dt;
+        if (this.comboDisplayTimer <= 0) this.comboCounter = 0;
+      }
+      if (this.bufferTimer > 0) {
+        this.bufferTimer -= dt;
+        if (this.bufferTimer <= 0) this.bufferedAction = null;
+      }
+      if (this.dropThroughTimer > 0) this.dropThroughTimer -= dt;
+
+      // Smooth squash & stretch recovery
+      this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 16);
+      this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 16);
+
+      // Guard regeneration when not blocking
+      if (this.state !== 'block' && this.state !== 'stunned' && this.guard < this.maxGuard) {
+        this.guard = Math.min(this.maxGuard, this.guard + 24 * dt);
+      }
+
+      // Passive slight energy trickle in active combat (boosted on Hyper-Arena, Character & Synergy!)
+      if (this.state !== 'ko') {
+        const charE = this.character ? this.character.energyMult : 1;
+        const synE = this.synergy && this.synergy.energyMult ? this.synergy.energyMult : 1;
+        this.energy = Math.min(100, this.energy + 1.8 * (arena.energyMult || 1) * charE * synE * dt);
+      }
+
+      // Katana Bleed DoT
+      if (this.bleedTimer > 0 && this.state !== 'ko') {
+        this.bleedTimer -= dt;
+        this.bleedTickTimer -= dt;
+        if (this.bleedTickTimer <= 0) {
+          this.bleedTickTimer = 0.42;
+          this.hp = Math.max(1, this.hp - 1);
+          particles.spawnHitSparks(this.x, this.y - this.h * 0.5, '#e63946', 4, 0, 150);
+        }
+      }
+
+      const moveLeft = input.isDown(this.controls.left);
+      const moveRight = input.isDown(this.controls.right);
+      const holdBlock = input.isDown(this.controls.block);
+      const pressedJump = input.wasPressed(this.controls.jump);
+      const pressedBlock = input.wasPressed(this.controls.block);
+      const pressedLight = input.wasPressed(this.controls.light);
+      const pressedHeavy = input.wasPressed(this.controls.heavy);
+      const pressedDash = input.wasPressed(this.controls.dash);
+      const pressedSpecial = input.wasPressed(this.controls.special);
+
+      if (pressedLight) this.buffer('light');
+      else if (pressedHeavy) this.buffer('heavy');
+      else if (pressedSpecial) this.buffer('special');
+      else if (pressedDash) this.buffer('dash');
+
+      // State Machine
+      if (this.state === 'ko') {
+        this.vx *= Math.pow(0.05, dt);
+        this.applyPhysics(dt, arena, particles);
+        return;
+      }
+
+      if (this.state === 'hitstun' || this.state === 'stunned') {
+        this.stateTimer -= dt;
+        this.vx *= Math.pow(this.grounded ? 0.008 : 0.35, dt);
+        if (this.stateTimer <= 0) {
+          this.state = this.grounded ? 'idle' : 'jump';
+        }
+        this.applyPhysics(dt, arena, particles);
+        return;
+      }
+
+      if (this.state === 'dash') {
+        this.stateTimer -= dt;
+        this.afterimageTimer -= dt;
+        if (this.afterimageTimer <= 0) {
+          particles.spawnAfterimage(this.x, this.y, this.w, this.h, this.color, this.facing, 1.15, 0.88);
+          this.afterimageTimer = 0.032;
+        }
+        this.vy = 0;
+        if (this.stateTimer <= 0) {
+          this.vx *= 0.38;
+          this.state = this.grounded ? 'idle' : 'jump';
+        }
+        this.applyPhysics(dt, arena, particles);
+        return;
+      }
+
+      if (this.state === 'attack') {
+        this.moveTime += dt;
+        const m = this.currentMove;
+        const total = m.startup + m.active + m.recovery;
+
+        // Slight friction during attack
+        this.vx *= Math.pow(this.grounded ? 0.006 : 0.3, dt);
+
+        // Allow light combo cancel during early recovery
+        if (
+          this.moveHasHit &&
+          (m.name === 'light1' || m.name === 'light2') &&
+          this.moveTime >= m.startup + m.active * 0.5 &&
+          this.bufferedAction === 'light'
+        ) {
+          this.bufferedAction = null;
+          this.startLightAttack(opponent, sound);
+          this.applyPhysics(dt, arena, particles);
+          return;
+        }
+
+        if (this.moveTime >= total) {
+          this.currentMove = null;
+          this.state = this.grounded ? 'idle' : 'jump';
+        }
+        this.applyPhysics(dt, arena, particles);
+        return;
+      }
+
+      // Auto-face opponent when grounded and idle/blocking
+      if (this.grounded && opponent && Math.abs(opponent.x - this.x) > 8) {
+        this.facing = opponent.x >= this.x ? 1 : -1;
+      }
+
+      // Check buffered / fresh actions
+      if (this.canAct()) {
+        if (this.bufferedAction === 'dash' && this.dashCooldown <= 0) {
+          this.bufferedAction = null;
+          const dir = moveLeft ? -1 : moveRight ? 1 : this.facing;
+          this.startDash(dir, particles, sound);
+          this.applyPhysics(dt, arena, particles);
+          return;
+        }
+
+        if (this.bufferedAction === 'special' && this.energy >= 50) {
+          this.bufferedAction = null;
+          this.startSpecial(opponent, particles, sound, spawnProjectile);
+          this.applyPhysics(dt, arena, particles);
+          return;
+        }
+
+        if (this.bufferedAction === 'heavy') {
+          this.bufferedAction = null;
+          this.startAttack(this.moves.heavy, opponent, sound);
+          this.applyPhysics(dt, arena, particles);
+          return;
+        }
+
+        if (this.bufferedAction === 'light') {
+          this.bufferedAction = null;
+          this.startLightAttack(opponent, sound);
+          this.applyPhysics(dt, arena, particles);
+          return;
+        }
+      }
+
+      // Blocking & Parry
+      if (pressedBlock && this.grounded) {
+        this.parryTimer = PARRY_WINDOW;
+        // Double-tap down on platform to drop through
+        if (this.y < arena.floorY - 4) {
+          this.dropThroughTimer = 0.22;
+          this.grounded = false;
+          this.y += 6;
+        }
+      }
+
+      if (holdBlock && this.grounded && this.guard > 0) {
+        this.state = 'block';
+        this.blockHeldTime += dt;
+        this.vx *= Math.pow(0.0005, dt);
+      } else {
+        this.blockHeldTime = 0;
+        // Horizontal movement
+        let dir = 0;
+        if (moveLeft) dir -= 1;
+        if (moveRight) dir += 1;
+
+        const charSpd = this.character ? this.character.speedMult : 1;
+        const synSpd = this.synergy && this.synergy.speedMult ? this.synergy.speedMult : 1;
+        const targetVx = dir * MOVE_SPEED * this.weapon.speedMult * charSpd * synSpd;
+        const accel = this.grounded ? 26 * (arena.friction || 1) : 14;
+        this.vx += (targetVx - this.vx) * Math.min(1, dt * accel);
+
+        if (dir !== 0 && !this.grounded) {
+          this.facing = dir;
+        }
+
+        if (pressedJump && this.jumpsLeft > 0) {
+          const isAirJump = !this.grounded;
+          this.vy = JUMP_VEL * (this.jumpsLeft >= 2 ? 1 : 0.9);
+          this.grounded = false;
+          this.jumpsLeft -= 1;
+          this.scaleX = 0.8;
+          this.scaleY = 1.24;
+          particles.spawnDust(this.x, this.y, 7, 140);
+          sound.jump(isAirJump);
+        }
+
+        this.state = !this.grounded ? 'jump' : Math.abs(this.vx) > 25 ? 'run' : 'idle';
+      }
+
+      this.applyPhysics(dt, arena, particles);
+    }
+
+    startLightAttack(opponent, sound) {
+      if (this.comboWindow > 0 && this.comboStep === 1) {
+        this.comboStep = 2;
+        this.startAttack(this.moves.light2, opponent, sound);
+      } else if (this.comboWindow > 0 && this.comboStep === 2) {
+        this.comboStep = 0;
+        this.startAttack(this.moves.light3, opponent, sound);
+      } else {
+        this.comboStep = 1;
+        this.startAttack(this.moves.light1, opponent, sound);
+      }
+      this.comboWindow = 0.45;
+    }
+
+    startAttack(move, opponent, sound) {
+      if (opponent && Math.abs(opponent.x - this.x) > 4) {
+        this.facing = opponent.x >= this.x ? 1 : -1;
+      }
+      this.state = 'attack';
+      this.currentMove = move;
+      this.moveTime = 0;
+      this.moveHasHit = false;
+      this.vx = this.facing * move.lunge;
+      this.scaleX = move.heavy ? 1.18 : 1.1;
+      this.scaleY = move.heavy ? 0.88 : 0.94;
+      sound.swing(move.heavy, this.weaponKey);
+    }
+
+    startDash(dir, particles, sound) {
+      this.facing = dir;
+      this.state = 'dash';
+      this.stateTimer = DASH_DURATION;
+      const wMult = this.weapon ? this.weapon.dashCooldownMult : 1;
+      const cMult = this.character ? this.character.dashCooldownMult : 1;
+      const sMult = this.synergy && this.synergy.dashMult ? this.synergy.dashMult : 1;
+      const invBonus = this.character ? this.character.dashInvulnBonus : 0;
+      this.dashCooldown = DASH_COOLDOWN * wMult * cMult * sMult;
+      this.invulnTimer = DASH_DURATION + 0.03 + invBonus;
+      this.vx = dir * DASH_SPEED;
+      this.vy = 0;
+      this.scaleX = 1.28;
+      this.scaleY = 0.78;
+      this.afterimageTimer = 0;
+      particles.spawnDust(this.x, this.y, 8, 180);
+      sound.dash();
+    }
+
+    startSpecial(opponent, particles, sound, spawnProjectile) {
+      if (opponent && Math.abs(opponent.x - this.x) > 4) {
+        this.facing = opponent.x >= this.x ? 1 : -1;
+      }
+
+      // 100% OVERDRIVE — unique per weapon!
+      if (this.energy >= 100) {
+        this.energy = 0;
+        this.invulnTimer = 0.22;
+
+        if (this.weaponKey === 'daggers' && opponent) {
+          // PHANTOM BACKSTAB: teleport behind opponent!
+          particles.spawnAfterimage(this.x, this.y, this.w, this.h, this.color, this.facing, 1, 1);
+          particles.spawnRing(this.x, this.y - this.h * 0.5, this.color, 55, 3, 0.22);
+          const behindX = opponent.x - opponent.facing * 54;
+          this.x = Math.max(90, Math.min(1030, behindX));
+          this.y = opponent.y;
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          this.startAttack(this.moves.overdrive, opponent, sound);
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 85, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'BACKSTAB!', '#eab308');
+          sound.special(true);
+          return;
+        }
+
+        this.startAttack(this.moves.overdrive, opponent, sound);
+
+        if (this.weaponKey === 'hammer') {
+          // METEOR QUAKE: dual ground shockwaves + massive slam
+          const w = this.weapon.wave;
+          for (const dir of [-1, 1]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + dir * 32,
+              y: this.y - 16,
+              vx: dir * (w.speed * 1.15),
+              vy: 0,
+              radius: 24,
+              color: '#eab308',
+              damage: 16,
+              knockbackX: 520,
+              knockbackY: -280,
+              guardDamage: 60,
+              style: 'quake',
+              life: 0.9
+            });
+          }
+          particles.spawnRing(this.x, this.y - 10, '#eab308', 115, 6, 0.36);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'EARTHQUAKE!', '#eab308');
+          particles.addShake(14);
+        } else if (this.weaponKey === 'katana') {
+          particles.spawnAfterimage(this.x, this.y, this.w, this.h, '#eab308', this.facing, 1.3, 0.85);
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 95, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'BLITZ-IAI!', '#eab308');
+        } else if (this.weaponKey === 'spear') {
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 95, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'STURM-LANZE!', '#eab308');
+        } else if (this.weaponKey === 'scythe') {
+          this.hp = Math.min(this.maxHp, this.hp + 12);
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#10b981', 105, 5, 0.34);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'TODESWIRBEL +12 LP!', '#059669');
+        } else if (this.weaponKey === 'gauntlets') {
+          // SUPERNOVA: dual explosive shockwaves + massive 360 ring
+          for (const dir of [-1, 1]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + dir * 28,
+              y: this.y - this.h * 0.5,
+              vx: dir * 760,
+              vy: 0,
+              radius: 22,
+              color: '#eab308',
+              damage: 16,
+              knockbackX: 560,
+              knockbackY: -260,
+              guardDamage: 55,
+              style: 'nova',
+              life: 0.75
+            });
+          }
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 130, 6, 0.36);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'SUPERNOVA!', '#eab308');
+          particles.addShake(15);
+        } else if (this.weaponKey === 'bow') {
+          // SONNENSTRAHL: ultra-fast mega laser bolt
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 36,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * 1350,
+            vy: 0,
+            radius: 24,
+            color: '#eab308',
+            damage: 30,
+            knockbackX: 720,
+            knockbackY: -260,
+            guardDamage: 90,
+            style: 'laser',
+            life: 1.2
+          });
+          particles.spawnRing(this.x + this.facing * 26, this.y - this.h * 0.52, '#eab308', 90, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'SONNENSTRAHL!', '#eab308');
+          particles.addShake(14);
+        } else if (this.weaponKey === 'whip') {
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 120, 5, 0.34);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'STURM-PEITSCHE!', '#eab308');
+        } else if (this.weaponKey === 'greatsword') {
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 40,
+            y: this.y - this.h * 0.5,
+            vx: this.facing * 720,
+            vy: 0,
+            radius: 30,
+            color: '#eab308',
+            damage: 22,
+            knockbackX: 660,
+            knockbackY: -300,
+            guardDamage: 85,
+            style: 'crescent',
+            life: 1.1
+          });
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 135, 6, 0.36);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'GÖTTER-SPALTER!', '#eab308');
+          particles.addShake(16);
+        } else {
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 90, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'OVERDRIVE!', '#eab308');
+        }
+        sound.special(true);
+        return;
+      }
+
+      // 50% SPECIAL — unique per weapon!
+      if (this.energy >= 50) {
+        this.energy -= 50;
+        this.state = 'attack';
+        this.currentMove = {
+          name: 'wave',
+          damage: 0,
+          startup: 0.08,
+          active: 0.06,
+          recovery: 0.16,
+          reach: 0,
+          height: 0,
+          heavy: false,
+          lunge: -60
+        };
+        this.moveTime = 0;
+        this.moveHasHit = true;
+        this.vx = -this.facing * 75;
+        this.scaleX = 1.2;
+        this.scaleY = 0.85;
+        const wave = this.weapon.wave;
+
+        if (this.weaponKey === 'hammer') {
+          // SEISMIC SLAM: shockwaves in BOTH directions along the ground
+          for (const dir of [-1, 1]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + dir * 28,
+              y: this.y - 14,
+              vx: dir * wave.speed,
+              vy: 0,
+              radius: wave.radius,
+              color: this.color,
+              damage: wave.damage,
+              knockbackX: wave.knockbackX,
+              knockbackY: -220,
+              guardDamage: wave.guardDamage,
+              style: 'quake',
+              life: 0.85
+            });
+          }
+          particles.spawnRing(this.x, this.y - 8, this.color, 65, 4, 0.28);
+          particles.addShake(9);
+        } else if (this.weaponKey === 'daggers') {
+          // 3-KUNAI FAN SPREAD
+          for (const vy of [-150, 0, 120]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + this.facing * 28,
+              y: this.y - this.h * 0.54,
+              vx: this.facing * wave.speed,
+              vy,
+              radius: wave.radius,
+              color: this.color,
+              damage: wave.damage,
+              knockbackX: wave.knockbackX,
+              knockbackY: -110,
+              guardDamage: wave.guardDamage,
+              style: 'kunai',
+              life: 0.9
+            });
+          }
+          particles.spawnRing(this.x + this.facing * 22, this.y - this.h * 0.54, this.color, 36, 3, 0.2);
+        } else if (this.weaponKey === 'bow') {
+          // 2-LASER ARROW VOLLEY
+          for (const vy of [-90, 0]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + this.facing * 32,
+              y: this.y - this.h * 0.54,
+              vx: this.facing * wave.speed,
+              vy,
+              radius: wave.radius,
+              color: this.color,
+              damage: wave.damage,
+              knockbackX: wave.knockbackX,
+              knockbackY: -130,
+              guardDamage: wave.guardDamage,
+              style: 'laser',
+              life: 1.1
+            });
+          }
+          particles.spawnRing(this.x + this.facing * 24, this.y - this.h * 0.54, this.color, 38, 3, 0.2);
+        } else if (this.weaponKey === 'spear' || this.weaponKey === 'whip') {
+          // HARPOON SPEAR: pulls hit opponent toward you!
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 36,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: 0,
+            radius: wave.radius,
+            color: this.color,
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -190,
+            guardDamage: wave.guardDamage,
+            style: 'harpoon',
+            pull: true,
+            life: 1.2
+          });
+          particles.spawnRing(this.x + this.facing * 26, this.y - this.h * 0.52, this.color, 44, 3, 0.22);
+        } else {
+          // KATANA CRESCENT WAVE
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 34,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: 0,
+            radius: wave.radius,
+            color: this.color,
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -170,
+            guardDamage: wave.guardDamage,
+            style: 'crescent',
+            life: 1.4
+          });
+          particles.spawnRing(this.x + this.facing * 26, this.y - this.h * 0.52, this.color, 44, 3, 0.22);
+        }
+        sound.special(false);
+      }
+    }
+
+    getActiveHitbox() {
+      if (this.state !== 'attack' || !this.currentMove || this.moveHasHit) return null;
+      const m = this.currentMove;
+      if (m.reach <= 0) return null;
+      if (this.moveTime < m.startup || this.moveTime > m.startup + m.active) return null;
+
+      const x = this.facing > 0 ? this.x + 8 : this.x - 8 - m.reach;
+      const y = this.y - this.h + 8;
+      return { x, y, w: m.reach, h: m.height, move: m };
+    }
+
+    getHurtbox() {
+      return {
+        x: this.x - this.w / 2,
+        y: this.y - this.h,
+        w: this.w,
+        h: this.h
+      };
+    }
+
+    applyPhysics(dt, arena, particles) {
+      const prevY = this.y;
+      const wasGrounded = this.grounded;
+
+      this.vy += GRAVITY * (arena.gravityMult || 1) * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+
+      this.grounded = false;
+
+      // One-way platforms (including moving platforms)
+      if (this.vy >= 0 && this.dropThroughTimer <= 0) {
+        for (const p of arena.platforms) {
+          if (
+            this.x + this.w * 0.35 >= p.x &&
+            this.x - this.w * 0.35 <= p.x + p.w &&
+            prevY <= p.y + 8 + Math.max(0, -p.dy) &&
+            this.y >= p.y - 2
+          ) {
+            this.y = p.y;
+            this.x += p.dx || 0;
+            this.vy = 0;
+            this.grounded = true;
+            this.jumpsLeft = this.weapon ? this.weapon.maxJumps : 2;
+            break;
+          }
+        }
+      }
+
+      // Main floor (only where there is no Ring-Out pit)
+      if (!arena.isOverPit(this.x) && prevY <= arena.floorY + 12 && this.y >= arena.floorY) {
+        this.y = arena.floorY;
+        this.vy = 0;
+        this.grounded = true;
+        this.jumpsLeft = this.weapon ? this.weapon.maxJumps : 2;
+      }
+
+      // Jump Pads (Sprungfelder)
+      if (this.state !== 'ko' && this.vy >= -80) {
+        for (const j of arena.jumpPads) {
+          if (
+            this.x + this.w * 0.35 >= j.x &&
+            this.x - this.w * 0.35 <= j.x + j.w &&
+            this.y >= j.y - 8 &&
+            this.y <= j.y + 18
+          ) {
+            this.vy = -j.power;
+            this.grounded = false;
+            this.jumpsLeft = 1;
+            this.scaleX = 0.72;
+            this.scaleY = 1.32;
+            j.pulse = 1;
+            particles.spawnRing(j.x + j.w / 2, j.y, arena.theme.accent, 60, 4, 0.25);
+            particles.spawnDust(this.x, this.y, 10, 200);
+            if (this._sound) this._sound.jumpPad();
+            break;
+          }
+        }
+      }
+
+      // Ring-Out abyss check
+      if (this.state !== 'ko' && this.y > arena.height + 55) {
+        this.hp = 0;
+        this.state = 'ko';
+        particles.spawnRing(this.x, arena.height - 10, this.color, 140, 6, 0.45);
+        particles.spawnCallout(Math.max(90, Math.min(arena.width - 90, this.x)), arena.floorY - 30, 'RING OUT!', this.color);
+        particles.addShake(16);
+      }
+
+      // Landing squash + dust + land sound
+      if (!wasGrounded && this.grounded) {
+        this.scaleX = 1.22;
+        this.scaleY = 0.8;
+        particles.spawnDust(this.x, this.y, 6, 130);
+        if (this._sound) this._sound.land();
+      }
+
+      // Walls (only when stage has side walls)
+      const halfW = this.w / 2;
+      if (arena.leftWall > 0 && this.x - halfW < arena.leftWall) {
+        this.x = arena.leftWall + halfW;
+        if (this.vx < 0) this.vx = 0;
+      } else if (arena.rightWall < arena.width && this.x + halfW > arena.rightWall) {
+        this.x = arena.rightWall - halfW;
+        if (this.vx > 0) this.vx = 0;
+      }
+    }
+
+    receiveHit(hit, attacker, particles, sound) {
+      if (this.state === 'ko' || this.invulnTimer > 0) return { outcome: 'miss' };
+
+      const hitX = (this.x + (attacker ? attacker.x : hit.sourceX)) * 0.5;
+      const hitY = this.y - this.h * 0.55;
+      const incomingDir = hit.dir || (attacker ? (attacker.x <= this.x ? 1 : -1) : 1);
+
+      // 1) PERFECT PARRY
+      if (this.parryTimer > 0 && this.state === 'block') {
+        this.parryTimer = 0;
+        const parryGain = this.character ? this.character.parryEnergy : 35;
+        this.energy = Math.min(100, this.energy + parryGain);
+        this.guard = Math.min(this.maxGuard, this.guard + 25);
+        this.flashTimer = 0.16;
+        particles.spawnRing(this.x + this.facing * 20, hitY, '#eab308', 95, 5, 0.34);
+        particles.spawnHitSparks(this.x + this.facing * 20, hitY, '#eab308', 18, 0, 440);
+        particles.spawnCallout(this.x, this.y - this.h - 20, 'PARRY!', '#eab308');
+        particles.addShake(11);
+        sound.parry();
+
+        if (attacker && hit.melee) {
+          attacker.state = 'stunned';
+          attacker.stateTimer = 0.68;
+          attacker.currentMove = null;
+          attacker.vx = -incomingDir * 240;
+          particles.spawnCallout(attacker.x, attacker.y - attacker.h - 20, 'STUNNED', '#171a21');
+        }
+        return { outcome: 'parry', hitstop: 0.13 };
+      }
+
+      // 2) REGULAR BLOCK
+      if (this.state === 'block' && this.guard > 0) {
+        this.guard = Math.max(0, this.guard - (hit.guardDamage || 18));
+        const chipDamage = Math.max(1, Math.round(hit.damage * 0.2));
+        this.hp = Math.max(1, this.hp - chipDamage);
+        this.vx = incomingDir * (hit.knockbackX * 0.45);
+        this.energy = Math.min(100, this.energy + 6);
+
+        if (this.guard <= 0) {
+          // GUARD BREAK!
+          this.state = 'stunned';
+          this.stateTimer = 0.95;
+          this.guard = this.maxGuard;
+          particles.spawnRing(this.x, hitY, '#e63946', 85, 5, 0.32);
+          particles.spawnHitSparks(hitX, hitY, '#eab308', 16, incomingDir, 420);
+          particles.spawnCallout(this.x, this.y - this.h - 20, 'GUARD BREAK!', '#e63946');
+          particles.addShake(14);
+          sound.guardBreak();
+          return { outcome: 'guardBreak', hitstop: 0.12 };
+        }
+
+        particles.spawnHitSparks(this.x - incomingDir * 16, hitY, '#94a3b8', 7, -incomingDir, 260);
+        particles.addShake(4);
+        sound.block();
+        return { outcome: 'block', hitstop: 0.04 };
+      }
+
+      // 3) HAMMER SUPER ARMOR: heavy attacks absorb light hits without interruption!
+      const hasSuperArmor =
+        this.weapon &&
+        this.weapon.heavySuperArmor &&
+        this.state === 'attack' &&
+        this.currentMove &&
+        this.currentMove.name === 'heavy' &&
+        !hit.heavy;
+
+      if (hasSuperArmor) {
+        const reduced = Math.max(1, Math.round(hit.damage * 0.5));
+        this.hp = Math.max(1, this.hp - reduced);
+        this.flashTimer = 0.09;
+        particles.spawnHitSparks(hitX, hitY, '#eab308', 8, incomingDir, 260);
+        particles.spawnCallout(this.x, this.y - this.h - 20, 'SUPER ARMOR!', '#d97706');
+        sound.block();
+        return { outcome: 'armor', hitstop: 0.03 };
+      }
+
+      // 4) CLEAN HIT (Counter, Spear Sweetspot, Katana Bleed, Harpoon Pull)
+      const isCounter = this.state === 'attack' && this.currentMove && this.moveTime < this.currentMove.startup;
+      const isSweetspot =
+        hit.melee &&
+        attacker &&
+        attacker.weapon &&
+        attacker.weapon.sweetspotDist > 0 &&
+        Math.abs(attacker.x - this.x) >= attacker.weapon.sweetspotDist;
+
+      let dmgMult = 1;
+      if (isCounter) dmgMult *= 1 + (attacker && attacker.character ? attacker.character.counterBonus : 0.25);
+      if (isSweetspot) dmgMult *= 1.3;
+
+      const finalDamage = Math.round(hit.damage * dmgMult);
+      this.hp = Math.max(0, this.hp - finalDamage);
+      this.energy = Math.min(100, this.energy + 10);
+      this.currentMove = null;
+      this.flashTimer = 0.12;
+      this.scaleX = 0.78;
+      this.scaleY = 1.22;
+
+      if (attacker) {
+        const energyMult = (attacker.weapon && attacker.weapon.energyGainMult ? attacker.weapon.energyGainMult : 1) * (attacker.character ? attacker.character.energyMult : 1);
+        attacker.energy = Math.min(100, attacker.energy + Math.round((hit.energyGain || 12) * energyMult) + (isSweetspot ? 6 : 0));
+        attacker.comboCounter += 1;
+        attacker.comboDisplayTimer = 1.3;
+        if (hit.melee && hit.heavy && attacker.weapon && attacker.weapon.bleedOnHeavy) {
+          this.bleedTimer = 2.55;
+          this.bleedTickTimer = 0.42;
+          particles.spawnCallout(this.x, this.y - this.h - 36, 'BLUTUNG!', '#e63946');
+        }
+        if (hit.melee && hit.heavy && attacker.weapon && attacker.weapon.lifestealOnHeavy > 0) {
+          const heal = attacker.weapon.lifestealOnHeavy + (attacker.synergy && attacker.synergy.lifestealBonus ? attacker.synergy.lifestealBonus : 0);
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+          particles.spawnCallout(attacker.x, attacker.y - attacker.h - 24, `+${heal} LP`, '#059669');
+          sound.heal();
+        }
+        // Character passive: BLUTMOND heals on 3rd combo / overdrive hits!
+        if (
+          attacker.character &&
+          attacker.character.comboHeal > 0 &&
+          (hit.moveName === 'light3' || hit.moveName === 'overdrive')
+        ) {
+          const cheal = attacker.character.comboHeal;
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + cheal);
+          particles.spawnCallout(attacker.x, attacker.y - attacker.h - 36, `+${cheal} LP`, '#be123c');
+          sound.heal();
+        }
+      }
+
+      this.vx = incomingDir * hit.knockbackX;
+      this.vy = hit.knockbackY;
+      this.grounded = false;
+
+      if (this.hp <= 0) {
+        this.state = 'ko';
+        this.vx = incomingDir * 560;
+        this.vy = -380;
+        particles.spawnRing(hitX, hitY, this.color, 130, 6, 0.45);
+        particles.spawnHitSparks(hitX, hitY, this.color, 28, incomingDir, 560);
+        particles.addShake(18);
+        sound.ko();
+        return { outcome: 'ko', hitstop: 0.22 };
+      }
+
+      this.state = 'hitstun';
+      this.stateTimer = hit.hitstun || 0.26;
+      particles.spawnHitSparks(hitX, hitY, attacker ? attacker.color : '#171a21', hit.heavy ? 18 : 11, incomingDir, hit.heavy ? 480 : 340);
+      if (hit.heavy || isSweetspot) {
+        particles.spawnRing(hitX, hitY, isSweetspot ? '#eab308' : attacker ? attacker.color : '#171a21', 64, 4, 0.24);
+      }
+      if (hit.pull) {
+        particles.spawnCallout(this.x, this.y - this.h - 20, 'HARPUNE!', attacker ? attacker.color : '#2563eb');
+      } else if (isSweetspot) {
+        particles.spawnCallout(this.x, this.y - this.h - 20, 'SWEETSPOT!', '#eab308');
+      } else if (isCounter) {
+        particles.spawnCallout(this.x, this.y - this.h - 20, 'COUNTER!', '#e63946');
+      }
+      particles.addShake(hit.heavy ? 12 : 6);
+      sound.hit(hit.heavy, attacker ? attacker.weaponKey : 'katana');
+
+      return { outcome: 'hit', hitstop: hit.hitstop || 0.055 };
+    }
+
+    render(ctx) {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+
+      // Lean slightly with horizontal velocity
+      const lean = this.state === 'ko' ? this.facing * -0.45 : Math.max(-0.14, Math.min(0.14, this.vx / 2600));
+      ctx.rotate(lean);
+      ctx.scale(this.scaleX, this.scaleY);
+
+      const bodyColor = this.flashTimer > 0 ? '#ffffff' : this.color;
+      const strokeColor = '#171a21';
+
+      // Attack windup glow / active geometric slash arc
+      if (this.state === 'attack' && this.currentMove) {
+        const m = this.currentMove;
+        if (this.moveTime < m.startup && m.heavy) {
+          // Clear telegraph triangle behind shoulder
+          const p = this.moveTime / m.startup;
+          ctx.save();
+          ctx.globalAlpha = 0.25 + 0.55 * p;
+          ctx.strokeStyle = m.name === 'overdrive' ? '#eab308' : this.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(-this.facing * 8, -this.h * 0.55, 22 + (1 - p) * 18, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (this.moveTime >= m.startup && this.moveTime <= m.startup + m.active && m.reach > 0) {
+          // Crisp geometric slash arc
+          const t = (this.moveTime - m.startup) / m.active;
+          ctx.save();
+          ctx.globalAlpha = 1 - t * 0.45;
+          ctx.fillStyle = m.name === 'overdrive' ? '#eab308' : this.color;
+          ctx.beginPath();
+          const cx = this.facing * 12;
+          const cy = -this.h * 0.52;
+          const outerR = m.reach;
+          const innerR = m.reach * 0.42;
+          if (this.facing > 0) {
+            ctx.arc(cx, cy, outerR, -0.72, 0.55);
+            ctx.arc(cx, cy, innerR, 0.55, -0.72, true);
+          } else {
+            ctx.arc(cx, cy, outerR, Math.PI - 0.55, Math.PI + 0.72);
+            ctx.arc(cx, cy, innerR, Math.PI + 0.72, Math.PI - 0.55, true);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Secret Synergy Golden Aura Ring under boosted fighter
+      if (this.synergy && this.state !== 'ko') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(234, 179, 8, 0.55)';
+        ctx.lineWidth = 2;
+        const pulse = Math.sin(performance.now() * 0.008) * 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -2, 24 + pulse, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Legs (minimalist animated geometric struts)
+      const stride = this.state === 'run' ? Math.sin(performance.now() * 0.018) * 9 : 0;
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.roundRect(-12 + stride * 0.5, -18, 9, 18, 3);
+      ctx.roundRect(3 - stride * 0.5, -18, 9, 18, 3);
+      ctx.fill();
+
+      // Torso (clean chamfered rectangle)
+      ctx.fillStyle = bodyColor;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-this.w / 2, -this.h + 18, this.w, this.h - 32, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Head (crisp circle with directional visor)
+      const headY = -this.h + 10;
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.arc(0, headY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Character-specific Visor & Silhouette Details
+      if (ns.renderCharacterDetails) {
+        ns.renderCharacterDetails(ctx, this, headY);
+      } else {
+        ctx.fillStyle = '#f7f5f0';
+        ctx.beginPath();
+        ctx.roundRect(this.facing > 0 ? 2 : -11, headY - 4, 9, 5, 2);
+        ctx.fill();
+      }
+
+      // Geometric Weapon & Hand
+      if (ns.renderWeapon) {
+        ns.renderWeapon(ctx, this);
+      }
+      const punchExtend =
+        this.state === 'attack' && this.currentMove && this.moveTime >= this.currentMove.startup && this.moveTime <= this.currentMove.startup + this.currentMove.active
+          ? 16
+          : 0;
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(this.facing * (15 + punchExtend), -this.h * 0.48, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Block Shield Arc
+      if (this.state === 'block') {
+        const isParry = this.parryTimer > 0;
+        ctx.strokeStyle = isParry ? '#eab308' : '#171a21';
+        ctx.lineWidth = isParry ? 5 : 3.5;
+        ctx.beginPath();
+        const startA = this.facing > 0 ? -0.95 : Math.PI - 0.95;
+        const endA = this.facing > 0 ? 0.95 : Math.PI + 0.95;
+        ctx.arc(this.facing * 8, -this.h * 0.5, 36, startA, endA);
+        ctx.stroke();
+      }
+
+      // Stunned halo ring
+      if (this.state === 'stunned') {
+        const spin = performance.now() * 0.01;
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, -this.h - 14, 18, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(Math.cos(spin) * 18, -this.h - 14 + Math.sin(spin) * 5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Micro indicators underneath / above (unscaled)
+      // Guard meter (only when damaged)
+      if (this.guard < this.maxGuard && this.state !== 'ko') {
+        const bw = 38;
+        ctx.fillStyle = 'rgba(23, 26, 33, 0.2)';
+        ctx.fillRect(this.x - bw / 2, this.y - this.h - 12, bw, 4);
+        ctx.fillStyle = this.guard < 30 ? '#e63946' : '#eab308';
+        ctx.fillRect(this.x - bw / 2, this.y - this.h - 12, bw * (this.guard / this.maxGuard), 4);
+      }
+
+      // Dash cooldown tiny pip under feet
+      if (this.dashCooldown > 0 && this.state !== 'ko') {
+        const ready = 1 - this.dashCooldown / DASH_COOLDOWN;
+        ctx.fillStyle = 'rgba(23, 26, 33, 0.16)';
+        ctx.fillRect(this.x - 14, this.y + 6, 28, 3);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x - 14, this.y + 6, 28 * ready, 3);
+      }
+
+      // Combo badge
+      if (this.comboCounter >= 2 && this.comboDisplayTimer > 0) {
+        ctx.save();
+        ctx.font = '900 13px "Inter", "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.color;
+        ctx.fillText(`${this.comboCounter}x COMBO`, this.x, this.y - this.h - 24);
+        ctx.restore();
+      }
+    }
+  }
+
+  ns.Fighter = Fighter;
+})(window.EdgeDuel);
