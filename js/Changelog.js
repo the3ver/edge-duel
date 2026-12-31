@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.9';
+  const CURRENT_VERSION = 'v2.10';
 
   const CHANGELOG = [
+    {
+      version: 'v2.10',
+      title: 'Nintendo-Controller-Layout (Switch Pro & Joy-Con)',
+      highlights: [
+        'Eigenes 🔴 Nintendo-Layout unter STEUERUNG mit korrekter Switch-Tastenbelegung (Y Leicht, X Schwer, B Sprung, A/R Dash, L/ZL Block/Parry, ZR Spezial, + Start)',
+        'Automatische Erkennung von Nintendo Switch Pro Controllern & Joy-Cons inkl. A-Bestätigen / B-Abbrechen in Menüs & Cutscenes'
+      ]
+    },
     {
       version: 'v2.9',
       title: 'Controller-Layout & Volle Gamepad-Unterstützung',

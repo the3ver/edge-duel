@@ -8,10 +8,21 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.prevStates = [new Map(), new Map()];
       this.connectedCount = 0;
       this.names = [];
+      this.layout = 'xbox'; // 'xbox' | 'nintendo'
       this.onChange = null;
 
       window.addEventListener('gamepadconnected', () => this.refreshInfo());
       window.addEventListener('gamepaddisconnected', () => this.refreshInfo());
+    }
+
+    setLayout(layout) {
+      this.layout = layout === 'nintendo' ? 'nintendo' : 'xbox';
+    }
+
+    isNintendoPad(pad) {
+      if (this.layout === 'nintendo') return true;
+      const id = (pad && pad.id ? pad.id : '').toLowerCase();
+      return id.includes('nintendo') || id.includes('pro controller') || id.includes('joy-con') || id.includes('057e');
     }
 
     getPads() {
@@ -43,18 +54,27 @@ window.EdgeDuel = window.EdgeDuel || {};
     readPadActions(pad) {
       const axX = (pad.axes && pad.axes[0]) || 0;
       const axY = (pad.axes && pad.axes[1]) || 0;
+      const isNin = this.isNintendoPad(pad);
       return {
         left: axX < -DEADZONE || this.isBtnDown(pad, 14),
         right: axX > DEADZONE || this.isBtnDown(pad, 15),
+        // Bottom face button (B on Nintendo, A/✕ on Xbox/PS) = Jump
         jump: this.isBtnDown(pad, 0) || this.isBtnDown(pad, 12) || axY < -0.58,
+        // L / ZL / D-Pad Down = Block & Parry
         block: this.isBtnDown(pad, 4) || this.isBtnDown(pad, 6) || this.isBtnDown(pad, 13) || axY > 0.6,
+        // Left face button (Y on Nintendo, X/☐ on Xbox/PS) = Light Attack
         light: this.isBtnDown(pad, 2),
+        // Top face button (X on Nintendo, Y/△ on Xbox/PS) = Heavy Attack
         heavy: this.isBtnDown(pad, 3),
+        // Right face button (A on Nintendo, B/○ on Xbox/PS) or R/RB = Dash
         dash: this.isBtnDown(pad, 1) || this.isBtnDown(pad, 5),
+        // ZR / RT / R2 = Special
         special: this.isBtnDown(pad, 7),
+        // + / Start / Options
         start: this.isBtnDown(pad, 9),
-        confirm: this.isBtnDown(pad, 0) || this.isBtnDown(pad, 9),
-        cancel: this.isBtnDown(pad, 1)
+        // Nintendo confirms with Right button (A = idx 1), cancels with Bottom (B = idx 0)
+        confirm: isNin ? this.isBtnDown(pad, 1) || this.isBtnDown(pad, 9) : this.isBtnDown(pad, 0) || this.isBtnDown(pad, 9),
+        cancel: isNin ? this.isBtnDown(pad, 0) : this.isBtnDown(pad, 1)
       };
     }
 

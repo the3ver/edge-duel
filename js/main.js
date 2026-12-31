@@ -87,6 +87,8 @@
     btnCopyLink: document.getElementById('btn-copy-link'),
     onlineStatus: document.getElementById('online-status'),
     controllerPanel: document.getElementById('controller-panel'),
+    controllerTitle: document.getElementById('controller-title'),
+    controllerGrid: document.getElementById('controller-grid'),
     controllerStatus: document.getElementById('controller-status'),
     controlsGrid: document.querySelector('.controls-grid'),
     btnUpdates: document.getElementById('btn-updates'),
@@ -460,7 +462,34 @@
     }
   }
 
-  let showControllerLayout = false;
+  let activeControllerMode = null; // null | 'controller' | 'nintendo'
+
+  const CONTROLLER_TEMPLATES = {
+    controller: {
+      title: '🎮 CONTROLLER-LAYOUT (XBOX / PLAYSTATION)',
+      html: `
+        <div><kbd>Stick</kbd> / <kbd>D-Pad</kbd> <span>Bewegen</span></div>
+        <div><kbd>A</kbd> / <kbd>✕</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
+        <div><kbd>LB</kbd> / <kbd>LT</kbd> / <kbd>↓</kbd> <span>Block / Parry</span></div>
+        <div><kbd>X</kbd> / <kbd>☐</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
+        <div><kbd>Y</kbd> / <kbd>△</kbd> <span>Schwerer Schlag (Guard Break)</span></div>
+        <div><kbd>B</kbd> / <kbd>○</kbd> / <kbd>RB</kbd> <span>Dash (i-Frames)</span></div>
+        <div><kbd>RT</kbd> / <kbd>R2</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
+        <div><kbd>Start</kbd> / <kbd>Options</kbd> <span>Kampf starten / Pause</span></div>`
+    },
+    nintendo: {
+      title: '🔴 NINTENDO-LAYOUT (SWITCH PRO / JOY-CON)',
+      html: `
+        <div><kbd>L-Stick</kbd> / <kbd>Steuerkreuz</kbd> <span>Bewegen</span></div>
+        <div><kbd>B</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
+        <div><kbd>L</kbd> / <kbd>ZL</kbd> / <kbd>↓</kbd> <span>Block / Parry</span></div>
+        <div><kbd>Y</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
+        <div><kbd>X</kbd> <span>Schwerer Schlag (Guard Break)</span></div>
+        <div><kbd>A</kbd> / <kbd>R</kbd> <span>Dash (i-Frames)</span></div>
+        <div><kbd>ZR</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
+        <div><kbd>+</kbd> / <kbd>A</kbd> <span>Start / Bestätigen (B Abbrechen)</span></div>`
+    }
+  };
 
   function updateControllerStatusUI() {
     if (!els.controllerStatus || !game.gamepad) return;
@@ -472,11 +501,20 @@
       els.controllerStatus.textContent = 'Kein Controller erkannt – drücke eine Taste am Gamepad';
       els.controllerStatus.classList.remove('connected');
     }
+    if (activeControllerMode && CONTROLLER_TEMPLATES[activeControllerMode]) {
+      if (els.controllerTitle) els.controllerTitle.textContent = CONTROLLER_TEMPLATES[activeControllerMode].title;
+      if (els.controllerGrid) els.controllerGrid.innerHTML = CONTROLLER_TEMPLATES[activeControllerMode].html;
+    }
   }
 
   if (game.gamepad) {
-    game.gamepad.onChange = (count) => {
-      if (count > 0) showControllerLayout = true;
+    game.gamepad.onChange = (count, names) => {
+      if (count > 0) {
+        const joined = (names || []).join(' ').toLowerCase();
+        const isNin = joined.includes('nintendo') || joined.includes('pro controller') || joined.includes('joy-con') || joined.includes('057e');
+        activeControllerMode = isNin ? 'nintendo' : 'controller';
+        game.gamepad.setLayout(isNin ? 'nintendo' : 'xbox');
+      }
       updateControllerStatusUI();
       refreshControlsUI();
     };
@@ -488,11 +526,12 @@
     renderWeaponInfoStrip();
     updateControllerStatusUI();
 
+    const showCtrl = !!activeControllerMode;
     els.layoutButtons.forEach((b) =>
-      b.classList.toggle('active', showControllerLayout ? b.dataset.layout === 'controller' : b.dataset.layout === game.controlPreset)
+      b.classList.toggle('active', showCtrl ? b.dataset.layout === activeControllerMode : b.dataset.layout === game.controlPreset)
     );
-    if (els.controllerPanel) els.controllerPanel.classList.toggle('hidden', !showControllerLayout);
-    if (els.controlsGrid) els.controlsGrid.classList.toggle('hidden', showControllerLayout);
+    if (els.controllerPanel) els.controllerPanel.classList.toggle('hidden', !showCtrl);
+    if (els.controlsGrid) els.controlsGrid.classList.toggle('hidden', showCtrl);
 
     const p1Summary = buildFooterSummary('P1', game.p1.controls);
 
@@ -1006,10 +1045,11 @@
     btn.addEventListener('click', () => {
       listeningBind = null;
       const key = btn.dataset.layout;
-      if (key === 'controller') {
-        showControllerLayout = true;
+      if (key === 'controller' || key === 'nintendo') {
+        activeControllerMode = key;
+        if (game.gamepad) game.gamepad.setLayout(key === 'nintendo' ? 'nintendo' : 'xbox');
       } else {
-        showControllerLayout = false;
+        activeControllerMode = null;
         game.setControlPreset(key);
       }
       refreshControlsUI();
