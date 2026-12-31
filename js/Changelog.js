@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.0';
+  const CURRENT_VERSION = 'v3.1';
 
   const CHANGELOG = [
+    {
+      version: 'v3.1',
+      title: 'Story-Dialoge & Erfolge auf 10 Kapitel (OMEGA) angepasst',
+      highlights: [
+        'Alle Story-Dialoge (Prolog, Lyra, Chronos, Glacius & OMEGA) überarbeitet: OMEGA ist jetzt durchgängig der wahre Endboss der 10 Welten!',
+        'Erfolge aktualisiert & erweitert (jetzt 18 Erfolge): Legende der Kanten (10 Kapitel / OMEGA), Zeitbezwinger (Chronos), Perfektionist (★★★) & Aufsteiger (Lv. 10)'
+      ]
+    },
     {
       version: 'v3.0',
       title: 'Level- & Rang-System, 4 neue Waffen & 10-Kapitel-Story',

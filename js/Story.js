@@ -16,7 +16,7 @@ window.EdgeDuel = window.EdgeDuel || {};
           color: '#eab308',
           p1X: 180,
           p2X: 980,
-          text: 'Einst hielt das „Siegel der Kanten“ acht Welten im Gleichgewicht – bis Großmeister CHRONOS es zerschlug und alle sieben Wächter unter seinen Bann zwang.'
+          text: 'Einst hielt das „Siegel der Kanten“ zehn Welten im Gleichgewicht – bis der rätselhafte OMEGA es zerschlug und alle neun Wächter unter seinen Bann zwang.'
         },
         {
           scene: 'PROLOG · ANKUNFT IM DOJO',
@@ -24,7 +24,7 @@ window.EdgeDuel = window.EdgeDuel || {};
           color: '#e63946',
           p1X: 310,
           p2X: 920,
-          text: 'Wo… bin ich? Der Riss hat mich direkt in das untere Dojo geworfen. Wenn ich nach Hause will, muss ich bis zu Chronos’ Zeit-Nexus durchbrechen!'
+          text: 'Wo… bin ich? Der Riss hat mich direkt in das untere Dojo geworfen. Wenn ich nach Hause will, muss ich alle Wächter besiegen und bis zu OMEGA in der Hyper-Arena durchbrechen!'
         },
         {
           scene: 'KAPITEL 1 · KONFRONTATION',
@@ -164,7 +164,7 @@ window.EdgeDuel = window.EdgeDuel || {};
           color: '#ec4899',
           p1X: 310,
           p2X: 820,
-          text: 'Hinter mir beginnen die drei Boss-Heiligtümer: Magma-Thron, Mond-Finsternis und Chronos’ Zeit-Nexus. Weiter kommst du nicht!'
+          text: 'Hinter mir beginnen die großen Boss-Prüfungen: Vulkanus, Astra, Chronos, Glacius – und ganz oben wartet OMEGA selbst. Weiter kommst du nicht!'
         }
       ],
       rival: {
@@ -247,40 +247,40 @@ window.EdgeDuel = window.EdgeDuel || {};
     },
     {
       chapter: 8,
-      title: 'ENDBOSS · DER ZEIT-NEXUS (CHRONOS)',
+      title: 'BOSS 3 · DER ZEIT-NEXUS (CHRONOS)',
       stage: 'boss_nexus',
-      firstClearBonus: 280,
-      story: 'Im Zentrum aller acht Welten dreht sich das gigantische Uhrwerk des Zeit-Nexus. Hier wartet Chronos.',
-      victoryQuote: '„Das Siegel der Kanten ist geheilt. Du hast die Zeit selbst bezwungen!“',
+      firstClearBonus: 210,
+      story: 'Im Zentrum des Zeit-Nexus dreht sich das goldene Uhrwerk. Chronos ist jedoch nur der Hüter vor den letzten beiden Toren.',
+      victoryQuote: '„Du hast die Zeit selbst bezwungen… doch ich war nicht der wahre Drahtzieher. Hinter dem ewigen Eis wartet GLACIUS – und dahinter OMEGA!“',
       cutscene: [
         {
-          scene: 'FINALE · DER ZEIT-NEXUS',
+          scene: 'BOSS-ARENA · DER ZEIT-NEXUS',
           speaker: 'ERZÄHLER',
           color: '#eab308',
           p1X: 250,
           p2X: 830,
-          text: 'Hinter dir liegen sieben Welten. Vor dir dreht sich das goldene Uhrwerk des Zeit-Nexus – der Ursprung des Risses, der dich herbrachte.'
+          text: 'Hinter dir liegen sieben Welten. Vor dir dreht sich das goldene Uhrwerk des Zeit-Nexus – doch die wahre Macht hinter dem Riss liegt noch höher.'
         },
         {
-          scene: 'ENDBOSS · CHRONOS',
-          speaker: 'CHRONOS · GROSSMEISTER',
+          scene: 'BOSS 3 · CHRONOS',
+          speaker: 'CHRONOS · HÜTER DER ZEIT',
           color: '#7c3aed',
           p1X: 310,
           p2X: 780,
-          text: 'Ich habe dich durch den Riss gerufen, Karmesin – um jemanden zu finden, der stark genug für das Plasma-Großschwert ist. Zeig mir deine wahre Stärke!'
+          text: 'Du glaubst, ich hätte das Siegel zerbrochen? Nein – OMEGA zwang selbst mich in die Knie! Beweise erst mir, dass du stark genug für die letzten beiden Bosse bist!'
         },
         {
-          scene: 'FINALE · LETZTER SCHWUR',
+          scene: 'ZEIT-NEXUS · ANTWORT',
           speaker: 'KARMESIN (DU)',
           color: '#e63946',
           p1X: 340,
           p2X: 770,
-          text: 'Für alle sieben Welten – ich stelle das Siegel wieder her. Los geht’s!'
+          text: 'Dann zeig mir deine Klinge, Chronos – ich hole mir den Weg zu OMEGA!'
         }
       ],
       rival: {
         name: 'CHRONOS',
-        subtitle: 'Großmeister des Zeit-Nexus',
+        subtitle: 'Hüter des Zeit-Nexus',
         weapon: 'greatsword',
         color: '#7c3aed',
         darkColor: '#6d28d9',
@@ -288,23 +288,23 @@ window.EdgeDuel = window.EdgeDuel || {};
         maxHp: 150,
         bossRage: true
       },
-      quote: '„Ich habe dich durch den Riss gerufen – zeig deine wahre Stärke!“'
+      quote: '„OMEGA zwang selbst mich in die Knie – bestehe erst meine Prüfung!“'
     },
     {
       chapter: 9,
-      title: 'KAPITEL 9 · DER FROST-FÜRST (BONUS-BOSS)',
+      title: 'BOSS 4 · DER FROST-FÜRST (GLACIUS)',
       stage: 'glacier',
-      firstClearBonus: 220,
-      story: 'Nach Chronos’ Fall erwacht im tiefsten Eis ein vergessener Wächter mit dem uralten Frost-Stab.',
-      victoryQuote: '„Selbst ewiges Eis schmilzt vor deinem Rang… nur noch OMEGA steht über dir.“',
+      firstClearBonus: 250,
+      story: 'Jenseits des Zeit-Nexus bewacht der uralte Frost-Fürst Glacius das letzte Tor zur Hyper-Arena.',
+      victoryQuote: '„Selbst ewiges Eis schmilzt vor deiner Stärke… das Tor zur Hyper-Arena ist offen. Besiege OMEGA!“',
       cutscene: [
         {
-          scene: 'BONUS-KAPITEL · EWIGER FROST',
+          scene: 'BOSS 4 · TOR ZUR HYPER-ARENA',
           speaker: 'GLACIUS · FROST-FÜRST',
           color: '#38bdf8',
           p1X: 300,
           p2X: 800,
-          text: 'Du hast Chronos bezwungen? Beeindruckend – doch mein Frost-Stab friert jede Bewegung ein!'
+          text: 'Chronos hat dich vorbeigelassen? Niemand tritt ungefroren vor OMEGA – mein Frost-Stab friert jede deiner Bewegungen ein!'
         }
       ],
       rival: {
@@ -317,23 +317,39 @@ window.EdgeDuel = window.EdgeDuel || {};
         maxHp: 155,
         bossRage: true
       },
-      quote: '„Mein Frost-Stab friert jede Bewegung ein!“'
+      quote: '„Niemand tritt ungefroren vor OMEGA!“'
     },
     {
       chapter: 10,
-      title: 'WAHRES FINALE · OMEGA (LEGENDE)',
+      title: 'ENDBOSS · DIE HYPER-ARENA (OMEGA)',
       stage: 'hyper',
       firstClearBonus: 400,
-      story: 'In der Hyper-Arena wartet dein ultimatives Spiegelbild OMEGA – bewaffnet mit der Plasma-Kanone.',
-      victoryQuote: '„Unfassbar… du bist wahrlich eine LEGENDE der Kanten!“',
+      story: 'Im goldenen Zentrum der Hyper-Arena wartet der wahre Drahtzieher des Risses: OMEGA mit der Plasma-Kanone.',
+      victoryQuote: '„Unfassbar… das Siegel der zehn Welten ist geheilt. Du bist wahrlich eine LEGENDE der Kanten!“',
       cutscene: [
         {
-          scene: 'WAHRES FINALE · DIE HYPER-ARENA',
-          speaker: 'OMEGA · SPIEGELBILD',
+          scene: 'FINALE · DIE HYPER-ARENA',
+          speaker: 'ERZÄHLER',
+          color: '#eab308',
+          p1X: 250,
+          p2X: 830,
+          text: 'Neun Wächter sind gefallen. Im pulsierenden Licht der Hyper-Arena steht endlich der wahre Schöpfer des Risses vor dir.'
+        },
+        {
+          scene: 'ENDBOSS · OMEGA',
+          speaker: 'OMEGA · HERRSCHER DER KANTEN',
           color: '#eab308',
           p1X: 310,
           p2X: 790,
-          text: 'Ich bin das Echo aller Kämpfe, die du je geführt hast. Wenn du mich mit meiner Plasma-Kanone besiegst, gehört dir der Thron für immer!'
+          text: 'Ich habe das Siegel zerschlagen und dich durch den Riss gerufen, um den perfekten Krieger zu finden. Jetzt entscheidet sich alles gegen meine Plasma-Kanone!'
+        },
+        {
+          scene: 'FINALE · LETZTER SCHWUR',
+          speaker: 'KARMESIN (DU)',
+          color: '#e63946',
+          p1X: 340,
+          p2X: 770,
+          text: 'Für alle zehn Welten – dein Bann endet heute, OMEGA!'
         }
       ],
       rival: {

@@ -809,6 +809,12 @@ window.EdgeDuel = window.EdgeDuel || {};
               if (this.gameMode === 'story' && this.storyChapter >= 5) {
                 this.achievements.unlock('boss_slayer', this.shop, this.sound);
               }
+              if (this.gameMode === 'story' && this.storyChapter === 7) {
+                this.achievements.unlock('chronos_slayer', this.shop, this.sound);
+              }
+              if (this.gameMode === 'story' && earnedStars === 3) {
+                this.achievements.unlock('star_hunter', this.shop, this.sound);
+              }
               if (this.gameMode === 'story' && this.storyChapter === ns.STORY_CHAPTERS.length - 1) {
                 this.achievements.unlock('story_master', this.shop, this.sound);
               }
@@ -833,6 +839,9 @@ window.EdgeDuel = window.EdgeDuel || {};
                   this.shop
                 );
                 reward.xp = xpResult;
+                if (this.progression.level >= 10) {
+                  this.achievements.unlock('rank_master', this.shop, this.sound);
+                }
               }
               this.sound.coin();
             }
