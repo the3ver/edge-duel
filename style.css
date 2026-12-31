@@ -1550,6 +1550,99 @@ body {
   .touch-heavy { width: 72px; height: 44px; }
 }
 
+/* Dedicated Mobile Landscape (Querformat) Handheld Layout */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app-shell {
+    padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+
+  /* Ultra-compact single-row HUD so the fighting arena gets maximum vertical space */
+  .hud {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: none;
+    padding: 4px 8px;
+    gap: 10px;
+  }
+
+  .p1-hud,
+  .p2-hud,
+  .center-hud {
+    grid-area: auto;
+  }
+
+  .fighter-hud {
+    gap: 3px;
+  }
+
+  .fighter-meta {
+    font-size: 0.72rem;
+  }
+
+  .hp-track {
+    height: 13px;
+  }
+
+  .hp-value {
+    font-size: 0.62rem;
+  }
+
+  .energy-track {
+    height: 6px;
+  }
+
+  .meter-label {
+    font-size: 0.62rem;
+  }
+
+  .center-hud {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-width: auto;
+  }
+
+  .round-label {
+    display: none;
+  }
+
+  .timer-box {
+    font-size: 1.1rem;
+  }
+
+  .rank-pill {
+    display: none;
+  }
+
+  .touch-controls {
+    padding: 4px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .touch-btn {
+    opacity: 0.84;
+    border-radius: 10px;
+  }
+
+  .touch-dir { width: 56px; height: 48px; font-size: 1.1rem; }
+  .touch-block { width: 120px; height: 34px; }
+  .touch-act, .touch-special { width: 50px; height: 40px; }
+  .touch-primary { width: 82px; height: 46px; }
+  .touch-heavy { width: 76px; height: 46px; }
+
+  .modal-card {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+  }
+
+  .rank-bar-card {
+    padding: 5px 10px;
+  }
+}
+
 /* Controls Grid */
 .controls-grid {
   display: grid;

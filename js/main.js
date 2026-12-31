@@ -53,6 +53,7 @@
     storyContext: document.getElementById('story-context'),
     storyStepsContainer: document.getElementById('story-steps'),
     btnTouchToggle: document.getElementById('btn-touch-toggle'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
     touchControls: document.getElementById('touch-controls'),
     touchSpecialBtn: document.getElementById('touch-special-btn'),
     btnShopHud: document.getElementById('btn-shop-hud'),
@@ -988,6 +989,19 @@
     touchEnabled = !touchEnabled;
     updateTouchVisibility();
   });
+
+  if (els.btnFullscreen) {
+    els.btnFullscreen.addEventListener('click', () => {
+      const root = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+  }
 
   // Bind each touch button using Pointer Events for smooth multi-touch across all browsers
   const activeTouchPointers = new Map(); // pointerId -> { btn, code }

@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.1';
+  const CURRENT_VERSION = 'v3.2';
 
   const CHANGELOG = [
+    {
+      version: 'v3.2',
+      title: 'K.O.-Drift behoben & Handy-Querformat (Landscape)',
+      highlights: [
+        'K.O.-Drift-Fix: Nach einem K.O. bremsen beide Kämpfer jetzt sauber ab, statt unkontrolliert über die Arena zu rutschen',
+        'Neues Handy-Querformat-Layout (Landscape): Ultraschlankes 1-zeiliges HUD, maximale Spielfläche & ergonomische Touch-Buttons links/rechts + ⛶ Vollbild-Button!'
+      ]
+    },
     {
       version: 'v3.1',
       title: 'Story-Dialoge & Erfolge auf 10 Kapitel (OMEGA) angepasst',

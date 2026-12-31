@@ -778,6 +778,11 @@ window.EdgeDuel = window.EdgeDuel || {};
 
       if (this.mode === 'roundEnd') {
         this.phaseTimer -= dt;
+        // Cleanly decelerate both fighters on K.O. so neither drifts endlessly across the arena
+        this.p1.vx *= Math.pow(this.p1.grounded ? 0.001 : 0.08, dt);
+        this.p2.vx *= Math.pow(this.p2.grounded ? 0.001 : 0.08, dt);
+        if (Math.abs(this.p1.vx) < 8) this.p1.vx = 0;
+        if (Math.abs(this.p2.vx) < 8) this.p2.vx = 0;
         this.p1.applyPhysics(dt, this.arena, this.particles);
         this.p2.applyPhysics(dt, this.arena, this.particles);
         if (this.gameMode === 'online' && this.online.role === 'host' && this.online.peerConnected) {
