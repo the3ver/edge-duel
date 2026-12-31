@@ -850,6 +850,16 @@ body {
   color: #059669;
 }
 
+.controller-live {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
 .controller-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

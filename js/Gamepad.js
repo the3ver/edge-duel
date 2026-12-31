@@ -153,13 +153,42 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     getPads() {
-      if (!navigator.getGamepads) return [];
-      const raw = navigator.getGamepads();
+      const fn = navigator.getGamepads || navigator.webkitGetGamepads;
+      if (!fn) return [];
+      const raw = fn.call(navigator) || [];
       const pads = [];
       for (let i = 0; i < raw.length; i++) {
-        if (raw[i] && raw[i].connected) pads.push(raw[i]);
+        if (raw[i] && raw[i].connected !== false) pads.push(raw[i]);
       }
       return pads;
+    }
+
+    getDebugSummary() {
+      const pads = this.getPads();
+      if (pads.length === 0) {
+        return {
+          connected: false,
+          text: 'Kein Controller vom Browser erkannt – Taste drücken oder in Chrome/Edge testen',
+          live: ''
+        };
+      }
+      const p = pads[0];
+      const pressedBtns = [];
+      for (let i = 0; i < (p.buttons ? p.buttons.length : 0); i++) {
+        if (this.isBtnDown(p, i)) pressedBtns.push(`Btn ${i}`);
+      }
+      const activeAxes = [];
+      for (let i = 0; i < (p.axes ? p.axes.length : 0); i++) {
+        const d = this.getAxisDelta(p, i);
+        if (Math.abs(d) > 0.35) activeAxes.push(`Achse ${i}: ${d.toFixed(1)}`);
+      }
+      const shortName = (p.id || 'Controller').slice(0, 34);
+      const liveParts = [...pressedBtns, ...activeAxes];
+      return {
+        connected: true,
+        text: `✓ ${pads.length}x verbunden: ${shortName} (${p.mapping || 'raw'})`,
+        live: liveParts.length > 0 ? `Live-Signal: ${liveParts.join(' · ')}` : 'Live-Signal: bereit (drücke eine Taste zum Testen)'
+      };
     }
 
     refreshInfo() {
@@ -194,9 +223,13 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     isRightStickTilted(pad) {
-      const dx = this.getAxisDelta(pad, 2);
-      const dy = this.getAxisDelta(pad, 3);
-      return Math.abs(dx) > 0.45 || Math.abs(dy) > 0.45;
+      // Check standard (2,3) AND non-standard Windows DirectInput right stick axes (4,5)
+      for (const idx of [2, 3, 4, 5]) {
+        if (pad.axes && idx < pad.axes.length && Math.abs(this.getAxisDelta(pad, idx)) > 0.45) {
+          return true;
+        }
+      }
+      return false;
     }
 
     isBindDown(pad, bind) {
@@ -288,6 +321,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.names = pads.map((p) => p.id || 'Controller');
         if (this.onChange) this.onChange(this.connectedCount, this.names);
       }
+      if (this.onLiveDebug) this.onLiveDebug(this.getDebugSummary());
       if (pads.length === 0) return;
 
       if (this.captureAction) {

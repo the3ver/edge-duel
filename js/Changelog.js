@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.3';
+  const CURRENT_VERSION = 'v3.4';
 
   const CHANGELOG = [
+    {
+      version: 'v3.4',
+      title: 'Nintendo-Controller Live-Tester & DirectInput-Fix',
+      highlights: [
+        'Live-Controller-Diagnose direkt im 🔴 Nintendo-Menü: zeigt sofort Name, Mapping & jede gedrückte Taste/Achse in Echtzeit an',
+        'Erweiterte DirectInput-Erkennung für Nintendo Switch Pro Controller & Joy-Cons (inkl. Achsen 4/5 für Rechten Stick & webkitGetGamepads Fallback)'
+      ]
+    },
     {
       version: 'v3.3',
       title: 'Controller-Fix (Auto-Kalibrierung & Multi-Slot-Erkennung)',

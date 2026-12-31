@@ -95,6 +95,7 @@
     controllerTitle: document.getElementById('controller-title'),
     controllerGrid: document.getElementById('controller-grid'),
     controllerStatus: document.getElementById('controller-status'),
+    controllerLive: document.getElementById('controller-live'),
     btnResetGamepad: document.getElementById('btn-reset-gamepad'),
     controlsGrid: document.querySelector('.controls-grid'),
     btnUpdates: document.getElementById('btn-updates'),
@@ -548,6 +549,18 @@
   }
 
   if (game.gamepad) {
+    game.gamepad.onLiveDebug = (info) => {
+      if (!activeControllerMode) return;
+      if (els.controllerStatus) {
+        els.controllerStatus.textContent = info.text;
+        els.controllerStatus.classList.toggle('connected', info.connected);
+      }
+      if (els.controllerLive) {
+        els.controllerLive.textContent = info.connected
+          ? info.live
+          : 'Tipp: Nintendo Switch Controller funktionieren am zuverlässigsten in Chrome / Edge oder per USB-Kabel.';
+      }
+    };
     game.gamepad.onChange = (count, names) => {
       if (count > 0) {
         const joined = (names || []).join(' ').toLowerCase();
