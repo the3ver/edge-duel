@@ -1,9 +1,16 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.10';
+  const CURRENT_VERSION = 'v2.11';
 
   const CHANGELOG = [
+    {
+      version: 'v2.11',
+      title: 'Nintendo-Layout angepasst (Smash-Style)',
+      highlights: [
+        'Nintendo-Controller: ZR = Block/Parry · Rechter Stick = Schwerer Schlag · R = Dash · A = Spezial · Y = Leicht · B = Sprung'
+      ]
+    },
     {
       version: 'v2.10',
       title: 'Nintendo-Controller-Layout (Switch Pro & Joy-Con)',

@@ -482,12 +482,12 @@
       html: `
         <div><kbd>L-Stick</kbd> / <kbd>Steuerkreuz</kbd> <span>Bewegen</span></div>
         <div><kbd>B</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
-        <div><kbd>L</kbd> / <kbd>ZL</kbd> / <kbd>↓</kbd> <span>Block / Parry</span></div>
+        <div><kbd>ZR</kbd> <span>Block / Perfekter Parry</span></div>
         <div><kbd>Y</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
-        <div><kbd>X</kbd> <span>Schwerer Schlag (Guard Break)</span></div>
-        <div><kbd>A</kbd> / <kbd>R</kbd> <span>Dash (i-Frames)</span></div>
-        <div><kbd>ZR</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
-        <div><kbd>+</kbd> / <kbd>A</kbd> <span>Start / Bestätigen (B Abbrechen)</span></div>`
+        <div><kbd>R-Stick</kbd> <span>Schwerer Schlag (neigen / drücken)</span></div>
+        <div><kbd>R</kbd> <span>Dash (i-Frames)</span></div>
+        <div><kbd>A</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
+        <div><kbd>+</kbd> <span>Start / Pause</span></div>`
     }
   };
 
