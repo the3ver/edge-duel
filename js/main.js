@@ -86,6 +86,9 @@
     onlineInviteUrl: document.getElementById('online-invite-url'),
     btnCopyLink: document.getElementById('btn-copy-link'),
     onlineStatus: document.getElementById('online-status'),
+    controllerPanel: document.getElementById('controller-panel'),
+    controllerStatus: document.getElementById('controller-status'),
+    controlsGrid: document.querySelector('.controls-grid'),
     btnUpdates: document.getElementById('btn-updates'),
     btnChangelog: document.getElementById('btn-changelog'),
     btnCloseChangelog: document.getElementById('btn-close-changelog'),
@@ -457,11 +460,39 @@
     }
   }
 
+  let showControllerLayout = false;
+
+  function updateControllerStatusUI() {
+    if (!els.controllerStatus || !game.gamepad) return;
+    const n = game.gamepad.connectedCount;
+    if (n > 0) {
+      els.controllerStatus.textContent = `✓ ${n} Controller verbunden (P1${n > 1 ? ' & P2' : ''} aktiv)`;
+      els.controllerStatus.classList.add('connected');
+    } else {
+      els.controllerStatus.textContent = 'Kein Controller erkannt – drücke eine Taste am Gamepad';
+      els.controllerStatus.classList.remove('connected');
+    }
+  }
+
+  if (game.gamepad) {
+    game.gamepad.onChange = (count) => {
+      if (count > 0) showControllerLayout = true;
+      updateControllerStatusUI();
+      refreshControlsUI();
+    };
+    game.gamepad.refreshInfo();
+  }
+
   function refreshControlsUI() {
     renderPlayerKeybinds(els.p1ControlsList, 'p1', game.p1.controls);
     renderWeaponInfoStrip();
+    updateControllerStatusUI();
 
-    els.layoutButtons.forEach((b) => b.classList.toggle('active', b.dataset.layout === game.controlPreset));
+    els.layoutButtons.forEach((b) =>
+      b.classList.toggle('active', showControllerLayout ? b.dataset.layout === 'controller' : b.dataset.layout === game.controlPreset)
+    );
+    if (els.controllerPanel) els.controllerPanel.classList.toggle('hidden', !showControllerLayout);
+    if (els.controlsGrid) els.controlsGrid.classList.toggle('hidden', showControllerLayout);
 
     const p1Summary = buildFooterSummary('P1', game.p1.controls);
 
@@ -975,7 +1006,12 @@
     btn.addEventListener('click', () => {
       listeningBind = null;
       const key = btn.dataset.layout;
-      game.setControlPreset(key);
+      if (key === 'controller') {
+        showControllerLayout = true;
+      } else {
+        showControllerLayout = false;
+        game.setControlPreset(key);
+      }
       refreshControlsUI();
     });
   });

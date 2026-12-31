@@ -131,6 +131,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.ui = ui;
 
       this.input = new InputManager();
+      this.gamepad = ns.GamepadManager ? new ns.GamepadManager() : null;
       this.ai = new ns.AIController('medium');
       this.shop = new ns.ShopManager();
       this.achievements = new ns.AchievementManager((ach) => {
@@ -659,6 +660,10 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     step(dt) {
+      if (this.gamepad) {
+        this.gamepad.poll(this);
+      }
+
       // Online Guest mode: 0ms Client-Side Prediction for own fighter (p2) + smooth interpolation for Host (p1)!
       if (this.gameMode === 'online' && this.online.role === 'guest') {
         this.particles.update(dt);

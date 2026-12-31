@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.8';
+  const CURRENT_VERSION = 'v2.9';
 
   const CHANGELOG = [
+    {
+      version: 'v2.9',
+      title: 'Controller-Layout & Volle Gamepad-Unterstützung',
+      highlights: [
+        'Neues 🎮 Controller-Layout im Menü (Xbox, PlayStation & Bluetooth-Controller – auch am Handy!)',
+        'Unterstützt bis zu 2 Controller gleichzeitig für 2P Lokal (oder 1 Controller + Tastatur)',
+        'Konsolen-Belegung: Stick/Steuerkreuz Bewegen · A/✕ Sprung · X/☐ Leicht · Y/△ Schwer · B/○/RB Dash · LB/LT Block/Parry · RT Spezial · Start Pause/Start'
+      ]
+    },
     {
       version: 'v2.8',
       title: 'Vollbild-Handy-Menü & Responsive HUD',
