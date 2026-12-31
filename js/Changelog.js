@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.7';
+  const CURRENT_VERSION = 'v2.8';
 
   const CHANGELOG = [
+    {
+      version: 'v2.8',
+      title: 'Vollbild-Handy-Menü & Responsive HUD',
+      highlights: [
+        'Alle Menüs (Start, Shop, Erfolge, Speicherstände, Updates) öffnen auf dem Handy jetzt im Vollbild & lassen sich flüssig scrollen – nichts wird mehr abgeschnitten!',
+        'Aktions-Leiste (Kampf starten, Shop, Erfolge, Slots) bleibt unten immer erreichbar',
+        'Neues 2-zeiliges Handy-HUD & platzsparende Touch-Buttons für schmale Displays'
+      ]
+    },
     {
       version: 'v2.7',
       title: 'Geheime Charakter-Waffen-Booster',
