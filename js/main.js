@@ -606,6 +606,7 @@
       els.layoutPicker.classList.add('hidden');
       els.stagePicker.classList.toggle('hidden', game.online.role === 'guest');
       els.p2WeaponPicker.classList.add('hidden');
+      if (els.p2CharPicker) els.p2CharPicker.classList.add('hidden');
       els.storyPanel.classList.add('hidden');
       els.onlinePanel.classList.remove('hidden');
       els.p2HudBadge.textContent = 'NET';
@@ -631,6 +632,7 @@
       els.layoutPicker.classList.add('hidden');
       els.stagePicker.classList.add('hidden');
       els.p2WeaponPicker.classList.add('hidden');
+      if (els.p2CharPicker) els.p2CharPicker.classList.add('hidden');
       els.storyPanel.classList.remove('hidden');
 
       els.storyPanel.style.borderLeftColor = ch.rival.color;
@@ -680,6 +682,7 @@
       els.layoutPicker.classList.add('hidden');
       els.stagePicker.classList.remove('hidden');
       els.p2WeaponPicker.classList.remove('hidden');
+      if (els.p2CharPicker) els.p2CharPicker.classList.remove('hidden');
       els.storyPanel.classList.add('hidden');
       els.onlinePanel.classList.add('hidden');
       els.p2HudBadge.textContent = 'KI';
@@ -697,6 +700,7 @@
       els.layoutPicker.classList.remove('hidden');
       els.stagePicker.classList.remove('hidden');
       els.p2WeaponPicker.classList.remove('hidden');
+      if (els.p2CharPicker) els.p2CharPicker.classList.remove('hidden');
       els.storyPanel.classList.add('hidden');
       els.onlinePanel.classList.add('hidden');
       els.p2HudBadge.textContent = 'P2';

@@ -248,6 +248,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.applyShopEffects();
         this.checkSynergyUnlock();
       } else {
+        if (this.gameMode === 'story') return; // Story bosses keep their fixed signature skin!
         this.selectedP2Char = charKey;
         this.p2.setCharacter(charKey, false);
       }
@@ -534,6 +535,23 @@ window.EdgeDuel = window.EdgeDuel || {};
       const ch = this.getCurrentStoryChapter();
       const r = ch.rival;
       this.arena.setStage(ch.stage);
+      // Lock boss visual style & signature color (cannot be overridden by P2 character/skin picker)
+      const bossStyle = r.bossRage ? 'titan' : 'classic';
+      this.p2.character = {
+        key: 'boss_' + ch.chapter,
+        name: r.name,
+        baseHp: r.maxHp,
+        speedMult: 1,
+        dashCooldownMult: 1,
+        dashInvulnBonus: 0,
+        guardMult: 1,
+        energyMult: 1,
+        parryEnergy: 35,
+        counterBonus: 0.25,
+        comboHeal: 0,
+        visorStyle: bossStyle
+      };
+      this.p2.characterKey = this.p2.character.key;
       this.p2.name = r.name;
       this.p2.color = r.color;
       this.p2.darkColor = r.darkColor;
