@@ -200,6 +200,99 @@ window.EdgeDuel = window.EdgeDuel || {};
       energyGainMult: 1.0,
       sweetspotDist: 0,
       wave: { speed: 680, damage: 21, radius: 28, knockbackX: 560, guardDamage: 54, style: 'crescent' }
+    },
+    boomerang: {
+      key: 'boomerang',
+      name: 'Bumerang',
+      tag: 'Rückflug · 2x Treffer',
+      passiveTitle: 'Rückflug',
+      passiveDesc: 'Klingen-Bumerangs kehren in der Luft um & können Gegner von vorne und hinten treffen',
+      specialDesc: '50%: Rückflug-Bumerang · 100%: Doppel-Zyklon (beide Richtungen)',
+      speedMult: 1.08,
+      damageMult: 0.94,
+      reachMult: 0.98,
+      startupMult: 0.9,
+      recoveryMult: 0.9,
+      knockbackMult: 0.96,
+      guardDamageMult: 1.0,
+      maxJumps: 2,
+      dashCooldownMult: 0.88,
+      heavySuperArmor: false,
+      bleedOnHeavy: false,
+      lifestealOnHeavy: 0,
+      energyGainMult: 1.12,
+      sweetspotDist: 0,
+      wave: { speed: 760, damage: 11, radius: 17, knockbackX: 260, guardDamage: 20, style: 'boomerang', boomerang: true }
+    },
+    froststaff: {
+      key: 'froststaff',
+      name: 'Frost-Stab',
+      tag: 'Eis-Slow · Kontrolle',
+      passiveTitle: 'Permafrost',
+      passiveDesc: 'Schwere Treffer & Eiskugeln verlangsamen Gegner um 45% für 2,8 Sek.',
+      specialDesc: '50%: Frost-Kugel (Eis-Slow) · 100%: Blizzard (3er-Eissalve)',
+      speedMult: 0.96,
+      damageMult: 0.98,
+      reachMult: 1.22,
+      startupMult: 1.06,
+      recoveryMult: 1.02,
+      knockbackMult: 1.02,
+      guardDamageMult: 1.1,
+      maxJumps: 2,
+      dashCooldownMult: 0.98,
+      heavySuperArmor: false,
+      bleedOnHeavy: false,
+      freezeOnHeavy: true,
+      lifestealOnHeavy: 0,
+      energyGainMult: 1.15,
+      sweetspotDist: 0,
+      wave: { speed: 690, damage: 13, radius: 18, knockbackX: 310, guardDamage: 28, style: 'frost', freeze: true }
+    },
+    chakram: {
+      key: 'chakram',
+      name: 'Chakram',
+      tag: 'Abpraller · Ricochet',
+      passiveTitle: 'Abprall-Klinge',
+      passiveDesc: 'Wurfscheiben prallen an Arena-Wänden ab + +11% Laufgeschwindigkeit',
+      specialDesc: '50%: Abprall-Chakram (prallt 2x ab!) · 100%: Sonnen-Ring (2x Abpraller)',
+      speedMult: 1.11,
+      damageMult: 0.96,
+      reachMult: 0.94,
+      startupMult: 0.84,
+      recoveryMult: 0.86,
+      knockbackMult: 0.98,
+      guardDamageMult: 1.04,
+      maxJumps: 2,
+      dashCooldownMult: 0.82,
+      heavySuperArmor: false,
+      bleedOnHeavy: false,
+      lifestealOnHeavy: 0,
+      energyGainMult: 1.18,
+      sweetspotDist: 0,
+      wave: { speed: 840, damage: 13, radius: 16, knockbackX: 320, guardDamage: 24, style: 'chakram', bounces: 2 }
+    },
+    railgun: {
+      key: 'railgun',
+      name: 'Plasma-Kanone',
+      tag: 'Rückstoß-Schuss · Endgame',
+      passiveTitle: 'Rückstoß-Impuls',
+      passiveDesc: 'Spezialschüsse katapultieren dich blitzschnell zurück & durchschlagen Schilde',
+      specialDesc: '50%: Rail-Impuls (mit Rückstoß-Sprung) · 100%: Hyper-Strahl',
+      speedMult: 0.92,
+      damageMult: 1.12,
+      reachMult: 1.05,
+      startupMult: 1.12,
+      recoveryMult: 1.1,
+      knockbackMult: 1.32,
+      guardDamageMult: 1.55,
+      maxJumps: 2,
+      dashCooldownMult: 1.0,
+      heavySuperArmor: false,
+      bleedOnHeavy: false,
+      lifestealOnHeavy: 0,
+      energyGainMult: 1.2,
+      sweetspotDist: 80,
+      wave: { speed: 1280, damage: 18, radius: 16, knockbackX: 540, guardDamage: 52, style: 'laser' }
     }
   };
 
@@ -430,6 +523,56 @@ window.EdgeDuel = window.EdgeDuel || {};
       ctx.fill();
       ctx.fillStyle = accent;
       ctx.fillRect(10, -2.5, 48, 5);
+    } else if (fighter.weaponKey === 'boomerang') {
+      // Sleek V-shaped geometric boomerang blade
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, -18);
+      ctx.lineTo(22, 0);
+      ctx.lineTo(-4, 18);
+      ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (fighter.weaponKey === 'froststaff') {
+      // Ice staff with floating diamond crystal
+      ctx.fillStyle = ink;
+      ctx.fillRect(-16, -2.5, 56, 5);
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(46, -12);
+      ctx.lineTo(58, 0);
+      ctx.lineTo(46, 12);
+      ctx.lineTo(36, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (fighter.weaponKey === 'chakram') {
+      // Glowing geometric ring blade
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(16, 0, 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(16, 0, 11, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fighter.weaponKey === 'railgun') {
+      // Futuristic geometric plasma railgun barrel
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.roundRect(-8, -7, 46, 14, 3);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(6, -2.5, 34, 5);
+      ctx.fillStyle = accent;
+      ctx.fillRect(36, -6, 6, 12);
     }
 
     ctx.restore();

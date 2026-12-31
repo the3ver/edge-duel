@@ -134,6 +134,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.gamepad = ns.GamepadManager ? new ns.GamepadManager() : null;
       this.ai = new ns.AIController('medium');
       this.shop = new ns.ShopManager();
+      this.progression = ns.ProgressionManager ? new ns.ProgressionManager() : null;
       this.achievements = new ns.AchievementManager((ach) => {
         if (this.ui.onAchievement) this.ui.onAchievement(ach);
       });
@@ -151,6 +152,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.storyChapter = 0;
       this.storyUnlocked = 0;
       this.storyCleared = [];
+      this.storyStars = {};
       this.storyCompleted = false;
       this.bossRageTriggered = false;
       this.activeSlot = 1;
@@ -362,6 +364,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       slots[slot] = {
         savedAt: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
         shop: this.shop.exportState(),
+        progression: this.progression ? this.progression.exportState() : null,
         p1Weapon: this.p1.weaponKey,
         p2Weapon: this.selectedP2Weapon,
         stage: this.selectedStage,
@@ -369,6 +372,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         storyChapter: this.storyChapter,
         storyUnlocked: this.storyUnlocked,
         storyCleared: this.storyCleared.slice(),
+        storyStars: { ...this.storyStars },
         storyCompleted: this.storyCompleted
       };
       this.writeAllSlots(slots);
@@ -390,6 +394,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       if (!d) {
         // Fresh empty slot
         this.shop.resetAll(false);
+        if (this.progression) this.progression.reset();
         this.p1.setWeapon('katana');
         this.selectedP2Weapon = 'katana';
         this.p2.setWeapon('katana');
@@ -400,9 +405,11 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.storyChapter = 0;
         this.storyUnlocked = 0;
         this.storyCleared = [];
+        this.storyStars = {};
         this.storyCompleted = false;
       } else {
         this.shop.importState(d.shop);
+        if (this.progression) this.progression.importState(d.progression);
         this.p1.setWeapon(d.p1Weapon && this.shop.hasWeapon(d.p1Weapon) ? d.p1Weapon : 'katana');
         this.selectedP2Weapon = d.p2Weapon && this.shop.hasWeapon(d.p2Weapon) ? d.p2Weapon : 'katana';
         this.p2.setWeapon(this.selectedP2Weapon);
@@ -413,6 +420,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.storyChapter = Math.max(0, Math.min(ns.STORY_CHAPTERS.length - 1, d.storyChapter || 0));
         this.storyUnlocked = Math.max(this.storyChapter, Math.min(ns.STORY_CHAPTERS.length - 1, d.storyUnlocked || 0));
         this.storyCleared = Array.isArray(d.storyCleared) ? d.storyCleared.slice() : [];
+        this.storyStars = d.storyStars && typeof d.storyStars === 'object' ? { ...d.storyStars } : {};
         this.storyCompleted = !!d.storyCompleted;
       }
       if (this.gameMode === 'story') this.applyStoryChapter(this.storyChapter);
@@ -597,7 +605,10 @@ window.EdgeDuel = window.EdgeDuel || {};
       }
       const useSoloUpgrades = this.gameMode === 'ai' || this.gameMode === 'story';
       const baseHp = this.p1.character ? this.p1.character.baseHp : 100;
-      this.p1.maxHp = baseHp + (useSoloUpgrades && this.shop.hasUpgrade('vitality') ? 15 : 0);
+      const lvl = useSoloUpgrades && this.progression ? this.progression.getBonuses() : { damageMult: 1, bonusHp: 0, energyMult: 1 };
+      this.p1.maxHp = baseHp + lvl.bonusHp + (useSoloUpgrades && this.shop.hasUpgrade('vitality') ? 15 : 0);
+      this.p1.levelDmgMult = lvl.damageMult;
+      this.p1.levelEnergyMult = lvl.energyMult;
       this.syncHUD();
       this.render();
     }
@@ -762,9 +773,14 @@ window.EdgeDuel = window.EdgeDuel || {};
             this.ui.hideBanner();
 
             let reward = null;
+            let xpResult = null;
             let firstClearBonus = 0;
+            let earnedStars = 0;
             if (p1Won && this.gameMode === 'story') {
               const ch = this.getCurrentStoryChapter();
+              const hpRatio = this.p1.hp / this.p1.maxHp;
+              earnedStars = this.p2.roundsWon === 0 && hpRatio >= 0.6 ? 3 : this.p2.roundsWon === 0 ? 2 : 1;
+              this.storyStars[this.storyChapter] = Math.max(this.storyStars[this.storyChapter] || 0, earnedStars);
               if (!this.storyCleared.includes(this.storyChapter)) {
                 this.storyCleared.push(this.storyChapter);
                 firstClearBonus = ch.firstClearBonus || 50;
@@ -787,34 +803,71 @@ window.EdgeDuel = window.EdgeDuel || {};
                 p2Rounds: this.p2.roundsWon,
                 p1HpRatio: Math.max(0, this.p1.hp / this.p1.maxHp)
               });
+              if (this.progression) {
+                xpResult = this.progression.awardVictoryXP(
+                  {
+                    gameMode: this.gameMode,
+                    difficulty: this.ai.difficulty,
+                    storyChapter: this.storyChapter,
+                    p1Rounds: this.p1.roundsWon,
+                    p2Rounds: this.p2.roundsWon
+                  },
+                  this.shop
+                );
+                reward.xp = xpResult;
+              }
               this.sound.coin();
             }
 
             if (this.gameMode === 'story') {
               const finishedCh = this.getCurrentStoryChapter();
+              const starStr = earnedStars > 0 ? ' · ' + '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars) : '';
               if (p1Won) {
-                if (this.storyChapter + 1 < ns.STORY_CHAPTERS.length) {
-                  this.storyChapter += 1;
-                  this.storyUnlocked = Math.max(this.storyUnlocked, this.storyChapter);
-                  this.applyStoryChapter(this.storyChapter);
-                  this.saveAll();
-                  this.ui.showMenu(
-                    `${finishedCh.rival.name} BESIEGT!`,
-                    `${finishedCh.victoryQuote} · Weiter zu Kapitel ${this.storyChapter + 1}/${ns.STORY_CHAPTERS.length}`,
-                    false,
-                    'NÄCHSTES KAPITEL',
-                    reward
+                const showAfterWin = () => {
+                  if (this.storyChapter + 1 < ns.STORY_CHAPTERS.length) {
+                    this.storyChapter += 1;
+                    this.storyUnlocked = Math.max(this.storyUnlocked, this.storyChapter);
+                    this.applyStoryChapter(this.storyChapter);
+                    this.saveAll();
+                    this.ui.showMenu(
+                      `${finishedCh.rival.name} BESIEGT!${starStr}`,
+                      `${finishedCh.victoryQuote} · Weiter zu Kapitel ${this.storyChapter + 1}/${ns.STORY_CHAPTERS.length}`,
+                      false,
+                      'NÄCHSTES KAPITEL',
+                      reward
+                    );
+                  } else {
+                    this.storyCompleted = true;
+                    this.saveAll();
+                    this.ui.showMenu(
+                      `LEGENDE DER KANTEN!${starStr}`,
+                      `${finishedCh.victoryQuote} Alle ${ns.STORY_CHAPTERS.length} Kapitel gemeistert!`,
+                      false,
+                      'STORY NEU STARTEN',
+                      reward
+                    );
+                  }
+                };
+                if (this.cutscene && finishedCh.victoryQuote) {
+                  this.mode = 'cutscene';
+                  this.cutscene.start(
+                    [
+                      {
+                        scene: `KAPITEL ${finishedCh.chapter} ABGESCHLOSSEN${starStr}`,
+                        speaker: `${finishedCh.rival.name} (BESIEGT)`,
+                        color: finishedCh.rival.color,
+                        p1X: 380,
+                        p2X: 740,
+                        text: finishedCh.victoryQuote
+                      }
+                    ],
+                    () => {
+                      this.mode = 'matchOver';
+                      showAfterWin();
+                    }
                   );
                 } else {
-                  this.storyCompleted = true;
-                  this.saveAll();
-                  this.ui.showMenu(
-                    'MEISTER DER KANTEN!',
-                    `${finishedCh.victoryQuote} Alle 8 Kapitel mit ${this.p1.weapon.name} gemeistert!`,
-                    false,
-                    'STORY NEU STARTEN',
-                    reward
-                  );
+                  showAfterWin();
                 }
               } else {
                 this.ui.showMenu(
@@ -1086,8 +1139,30 @@ window.EdgeDuel = window.EdgeDuel || {};
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const p = this.projectiles[i];
         p.life -= dt;
+        if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
+
+        // Boomerang reversal curve!
+        if (p.boomerang) {
+          p.age = (p.age || 0) + dt;
+          const owner = p.ownerId === 'p1' ? this.p1 : this.p2;
+          if (p.age > 0.34) {
+            const dx = owner.x - p.x;
+            p.vx += Math.sign(dx || -p.vx) * 2400 * dt;
+            p.vx = Math.max(-920, Math.min(920, p.vx));
+          }
+        }
+
         p.x += p.vx * dt;
         p.y += (p.vy || 0) * dt;
+
+        // Chakram wall ricochet!
+        if (p.bounces > 0 && (p.x <= this.arena.leftWall + 8 || p.x >= this.arena.rightWall - 8)) {
+          p.vx = -p.vx;
+          p.bounces -= 1;
+          p.x = Math.max(this.arena.leftWall + 10, Math.min(this.arena.rightWall - 10, p.x));
+          this.particles.spawnHitSparks(p.x, p.y, '#eab308', 7, Math.sign(p.vx), 260);
+          this.sound.block();
+        }
 
         if (p.life <= 0 || p.x < this.arena.leftWall || p.x > this.arena.rightWall || p.y < 0 || p.y > this.arena.height) {
           this.particles.spawnHitSparks(p.x, p.y, p.color, 6, -Math.sign(p.vx), 220);
@@ -1100,7 +1175,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         const hb = target.getHurtbox();
         const projBox = { x: p.x - p.radius, y: p.y - p.radius, w: p.radius * 2, h: p.radius * 2 };
 
-        if (rectsOverlap(projBox, hb)) {
+        if ((!p.hitCooldown || p.hitCooldown <= 0) && rectsOverlap(projBox, hb)) {
           const res = target.receiveHit(
             {
               damage: p.damage,
@@ -1112,7 +1187,8 @@ window.EdgeDuel = window.EdgeDuel || {};
               guardDamage: p.guardDamage,
               heavy: true,
               pull: !!p.pull,
-              dir: Math.sign(p.vx),
+              freeze: !!p.freeze,
+              dir: Math.sign(p.vx) || 1,
               sourceX: p.x,
               melee: false
             },
@@ -1122,7 +1198,11 @@ window.EdgeDuel = window.EdgeDuel || {};
           );
           if (res.outcome !== 'miss') {
             if (res.hitstop) this.hitstopTimer = Math.max(this.hitstopTimer, res.hitstop);
-            this.projectiles.splice(i, 1);
+            if (p.boomerang && p.age < 0.85) {
+              p.hitCooldown = 0.28; // Can hit again on return flight!
+            } else {
+              this.projectiles.splice(i, 1);
+            }
           }
         }
       }
@@ -1215,6 +1295,37 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.rotate(Math.atan2(p.vy || 0, p.vx));
           ctx.fillRect(-p.radius * 1.4, -p.radius * 0.25, p.radius * 3.2, p.radius * 0.5);
           ctx.strokeRect(-p.radius * 1.4, -p.radius * 0.25, p.radius * 3.2, p.radius * 0.5);
+        } else if (p.style === 'boomerang') {
+          ctx.rotate(performance.now() * 0.025);
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(-p.radius * 0.7, -p.radius * 0.8);
+          ctx.lineTo(p.radius * 0.9, 0);
+          ctx.lineTo(-p.radius * 0.7, p.radius * 0.8);
+          ctx.stroke();
+        } else if (p.style === 'frost') {
+          ctx.rotate(performance.now() * 0.01);
+          ctx.beginPath();
+          ctx.moveTo(0, -p.radius);
+          ctx.lineTo(p.radius * 0.75, 0);
+          ctx.lineTo(0, p.radius);
+          ctx.lineTo(-p.radius * 0.75, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.style === 'chakram') {
+          ctx.rotate(performance.now() * 0.03);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 0.85, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#171a21';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * 0.55, 0, Math.PI * 2);
+          ctx.stroke();
         } else {
           // Katana crescent wave
           ctx.beginPath();

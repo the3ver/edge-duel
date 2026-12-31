@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.12';
+  const CURRENT_VERSION = 'v3.0';
 
   const CHANGELOG = [
+    {
+      version: 'v3.0',
+      title: 'Level- & Rang-System, 4 neue Waffen & 10-Kapitel-Story',
+      highlights: [
+        'Klares Aufstiegs-System (Lv. 1–20, 7 Ränge von Anfänger bis Legende): Verdiene XP pro Sieg – jedes Level erhöht dauerhaft deinen Schaden (+2%), Max-LP (+2) & Energie-Aufbau (+1,5%) in 1P & Story + Level-Up-Münzbonus!',
+        '4 neue Waffen mit völlig neuer Spielweise (jetzt 13 Waffen): Klingen-Bumerang (Rückflug-2x-Treffer), Frost-Stab (45% Eis-Slow), Sonnen-Chakram (prallt an Wänden ab!) & Plasma-Kanone (Rückstoß-Sprung & Hyper-Strahl)',
+        'Story-Modus erweitert auf 10 Kapitel (neu: Frost-Fürst Glacius & Wahres Finale gegen Omega) inkl. 3-Sterne-Bewertung (★–★★★) pro Kapitel & Sieges-Epilog-Cutscene!'
+      ]
+    },
     {
       version: 'v2.12',
       title: 'Frei anpassbare Controller-Belegung',

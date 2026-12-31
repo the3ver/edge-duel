@@ -39,6 +39,34 @@ window.EdgeDuel = window.EdgeDuel || {};
         price: 1300,
         tag: 'Legendär',
         desc: 'Super-Armor + Blutung + +42% Schaden · 50%: Plasma-Schnitt · 100%: Götter-Spalter'
+      },
+      {
+        id: 'boomerang',
+        name: 'Klingen-Bumerang',
+        price: 520,
+        tag: 'Rückflug',
+        desc: '50%: Bumerang kehrt um (trifft 2x!) · 100%: Doppel-Zyklon in beide Richtungen'
+      },
+      {
+        id: 'froststaff',
+        name: 'Frost-Stab',
+        price: 820,
+        tag: 'Eis-Slow',
+        desc: 'Schwere Treffer & Frostkugeln verlangsamen Gegner um 45% · 100%: Blizzard-Salve'
+      },
+      {
+        id: 'chakram',
+        name: 'Sonnen-Chakram',
+        price: 1050,
+        tag: 'Abpraller',
+        desc: 'Wurfscheiben prallen 2x an Wänden ab + +11% Tempo · 100%: Doppel-Sonnenring'
+      },
+      {
+        id: 'railgun',
+        name: 'Plasma-Kanone',
+        price: 1550,
+        tag: 'Endgame',
+        desc: 'Rückstoß-Sprung beim Schießen + Schildbruch · 100%: Gigantischer Hyper-Strahl'
       }
     ],
     maps: [

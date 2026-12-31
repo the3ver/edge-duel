@@ -871,6 +871,65 @@ body {
   text-align: right;
 }
 
+/* Level & Rank Progression UI */
+.rank-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #475569;
+  color: #fff;
+}
+
+.rank-bar-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rank-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.rank-bar-title {
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.rank-bar-bonus {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.xp-track {
+  height: 7px;
+  background: #e2dfd7;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2563eb, #eab308);
+  transition: width 0.3s ease;
+}
+
+.step-btn {
+  min-width: 28px;
+  padding: 0 5px;
+}
+
 /* Weapon Unique Info Strip */
 .weapon-info-strip {
   display: grid;

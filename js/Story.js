@@ -289,6 +289,64 @@ window.EdgeDuel = window.EdgeDuel || {};
         bossRage: true
       },
       quote: '„Ich habe dich durch den Riss gerufen – zeig deine wahre Stärke!“'
+    },
+    {
+      chapter: 9,
+      title: 'KAPITEL 9 · DER FROST-FÜRST (BONUS-BOSS)',
+      stage: 'glacier',
+      firstClearBonus: 220,
+      story: 'Nach Chronos’ Fall erwacht im tiefsten Eis ein vergessener Wächter mit dem uralten Frost-Stab.',
+      victoryQuote: '„Selbst ewiges Eis schmilzt vor deinem Rang… nur noch OMEGA steht über dir.“',
+      cutscene: [
+        {
+          scene: 'BONUS-KAPITEL · EWIGER FROST',
+          speaker: 'GLACIUS · FROST-FÜRST',
+          color: '#38bdf8',
+          p1X: 300,
+          p2X: 800,
+          text: 'Du hast Chronos bezwungen? Beeindruckend – doch mein Frost-Stab friert jede Bewegung ein!'
+        }
+      ],
+      rival: {
+        name: 'GLACIUS',
+        subtitle: 'Fürst des ewigen Frosts',
+        weapon: 'froststaff',
+        color: '#0284c7',
+        darkColor: '#0369a1',
+        difficulty: 'hard',
+        maxHp: 155,
+        bossRage: true
+      },
+      quote: '„Mein Frost-Stab friert jede Bewegung ein!“'
+    },
+    {
+      chapter: 10,
+      title: 'WAHRES FINALE · OMEGA (LEGENDE)',
+      stage: 'hyper',
+      firstClearBonus: 400,
+      story: 'In der Hyper-Arena wartet dein ultimatives Spiegelbild OMEGA – bewaffnet mit der Plasma-Kanone.',
+      victoryQuote: '„Unfassbar… du bist wahrlich eine LEGENDE der Kanten!“',
+      cutscene: [
+        {
+          scene: 'WAHRES FINALE · DIE HYPER-ARENA',
+          speaker: 'OMEGA · SPIEGELBILD',
+          color: '#eab308',
+          p1X: 310,
+          p2X: 790,
+          text: 'Ich bin das Echo aller Kämpfe, die du je geführt hast. Wenn du mich mit meiner Plasma-Kanone besiegst, gehört dir der Thron für immer!'
+        }
+      ],
+      rival: {
+        name: 'OMEGA',
+        subtitle: 'Ultimativer Champion der Hyper-Arena',
+        weapon: 'railgun',
+        color: '#ca8a04',
+        darkColor: '#a16207',
+        difficulty: 'hard',
+        maxHp: 170,
+        bossRage: true
+      },
+      quote: '„Ich bin das Echo aller deiner Kämpfe – zeig alles!“'
     }
   ];
 

@@ -178,6 +178,9 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.guard = this.maxGuard;
       this.bleedTimer = 0;
       this.bleedTickTimer = 0;
+      this.freezeTimer = 0;
+      this.levelDmgMult = this.levelDmgMult || 1;
+      this.levelEnergyMult = this.levelEnergyMult || 1;
 
       this.state = 'idle'; // idle | run | jump | block | attack | dash | hitstun | stunned | ko
       this.stateTimer = 0;
@@ -244,11 +247,16 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.guard = Math.min(this.maxGuard, this.guard + 24 * dt);
       }
 
-      // Passive slight energy trickle in active combat (boosted on Hyper-Arena, Character & Synergy!)
+      // Passive slight energy trickle in active combat (boosted on Hyper-Arena, Character, Synergy & Level!)
       if (this.state !== 'ko') {
         const charE = this.character ? this.character.energyMult : 1;
         const synE = this.synergy && this.synergy.energyMult ? this.synergy.energyMult : 1;
-        this.energy = Math.min(100, this.energy + 1.8 * (arena.energyMult || 1) * charE * synE * dt);
+        const lvlE = this.levelEnergyMult || 1;
+        this.energy = Math.min(100, this.energy + 1.8 * (arena.energyMult || 1) * charE * synE * lvlE * dt);
+      }
+
+      if (this.freezeTimer > 0) {
+        this.freezeTimer = Math.max(0, this.freezeTimer - dt);
       }
 
       // Katana Bleed DoT
@@ -400,7 +408,8 @@ window.EdgeDuel = window.EdgeDuel || {};
 
         const charSpd = this.character ? this.character.speedMult : 1;
         const synSpd = this.synergy && this.synergy.speedMult ? this.synergy.speedMult : 1;
-        const targetVx = dir * MOVE_SPEED * this.weapon.speedMult * charSpd * synSpd;
+        const freezeMult = this.freezeTimer > 0 ? 0.55 : 1;
+        const targetVx = dir * MOVE_SPEED * this.weapon.speedMult * charSpd * synSpd * freezeMult;
         const accel = this.grounded ? 26 * (arena.friction || 1) : 14;
         this.vx += (targetVx - this.vx) * Math.min(1, dt * accel);
 
@@ -597,6 +606,93 @@ window.EdgeDuel = window.EdgeDuel || {};
           particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 135, 6, 0.36);
           particles.spawnCallout(this.x, this.y - this.h - 18, 'GÖTTER-SPALTER!', '#eab308');
           particles.addShake(16);
+        } else if (this.weaponKey === 'boomerang') {
+          for (const dir of [-1, 1]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + dir * 32,
+              y: this.y - this.h * 0.52,
+              vx: dir * 780,
+              vy: 0,
+              radius: 20,
+              color: '#eab308',
+              damage: 14,
+              knockbackX: 360,
+              knockbackY: -180,
+              guardDamage: 32,
+              style: 'boomerang',
+              boomerang: true,
+              age: 0,
+              hitCooldown: 0,
+              life: 1.7
+            });
+          }
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 100, 5, 0.3);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'DOPPEL-ZYKLON!', '#eab308');
+        } else if (this.weaponKey === 'froststaff') {
+          for (const vy of [-160, 0, 140]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + this.facing * 36,
+              y: this.y - this.h * 0.54,
+              vx: this.facing * 780,
+              vy,
+              radius: 20,
+              color: '#38bdf8',
+              damage: 15,
+              knockbackX: 380,
+              knockbackY: -190,
+              guardDamage: 38,
+              style: 'frost',
+              freeze: true,
+              life: 1.3
+            });
+          }
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#38bdf8', 120, 5, 0.36);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'BLIZZARD!', '#38bdf8');
+        } else if (this.weaponKey === 'chakram') {
+          for (const vy of [-130, 110]) {
+            spawnProjectile({
+              ownerId: this.id,
+              x: this.x + this.facing * 32,
+              y: this.y - this.h * 0.52,
+              vx: this.facing * 880,
+              vy,
+              radius: 19,
+              color: '#eab308',
+              damage: 16,
+              knockbackX: 400,
+              knockbackY: -180,
+              guardDamage: 36,
+              style: 'chakram',
+              bounces: 3,
+              life: 2.0
+            });
+          }
+          particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 105, 5, 0.32);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'SONNEN-RING!', '#eab308');
+        } else if (this.weaponKey === 'railgun') {
+          this.vx = -this.facing * 520;
+          this.vy = -190;
+          this.grounded = false;
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 42,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * 1550,
+            vy: 0,
+            radius: 28,
+            color: '#38bdf8',
+            damage: 34,
+            knockbackX: 840,
+            knockbackY: -310,
+            guardDamage: 100,
+            style: 'laser',
+            life: 1.0
+          });
+          particles.spawnRing(this.x + this.facing * 30, this.y - this.h * 0.52, '#38bdf8', 110, 6, 0.32);
+          particles.spawnCallout(this.x, this.y - this.h - 18, 'HYPER-STRAHL!', '#38bdf8');
+          particles.addShake(16);
         } else {
           particles.spawnRing(this.x, this.y - this.h * 0.5, '#eab308', 90, 5, 0.3);
           particles.spawnCallout(this.x, this.y - this.h - 18, 'OVERDRIVE!', '#eab308');
@@ -707,6 +803,84 @@ window.EdgeDuel = window.EdgeDuel || {};
             life: 1.2
           });
           particles.spawnRing(this.x + this.facing * 26, this.y - this.h * 0.52, this.color, 44, 3, 0.22);
+        } else if (this.weaponKey === 'boomerang') {
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 34,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: 0,
+            radius: wave.radius,
+            color: this.color,
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -150,
+            guardDamage: wave.guardDamage,
+            style: 'boomerang',
+            boomerang: true,
+            age: 0,
+            hitCooldown: 0,
+            life: 1.65
+          });
+          particles.spawnRing(this.x + this.facing * 24, this.y - this.h * 0.52, this.color, 40, 3, 0.2);
+        } else if (this.weaponKey === 'froststaff') {
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 34,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: 0,
+            radius: wave.radius,
+            color: '#38bdf8',
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -150,
+            guardDamage: wave.guardDamage,
+            style: 'frost',
+            freeze: true,
+            life: 1.35
+          });
+          particles.spawnRing(this.x + this.facing * 24, this.y - this.h * 0.52, '#38bdf8', 46, 3, 0.24);
+        } else if (this.weaponKey === 'chakram') {
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 34,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: -45,
+            radius: wave.radius,
+            color: this.color,
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -150,
+            guardDamage: wave.guardDamage,
+            style: 'chakram',
+            bounces: wave.bounces || 2,
+            life: 1.85
+          });
+          particles.spawnRing(this.x + this.facing * 24, this.y - this.h * 0.52, this.color, 42, 3, 0.2);
+        } else if (this.weaponKey === 'railgun') {
+          // Recoil jump backwards!
+          this.vx = -this.facing * 420;
+          this.vy = -170;
+          this.grounded = false;
+          spawnProjectile({
+            ownerId: this.id,
+            x: this.x + this.facing * 38,
+            y: this.y - this.h * 0.52,
+            vx: this.facing * wave.speed,
+            vy: 0,
+            radius: wave.radius,
+            color: '#38bdf8',
+            damage: wave.damage,
+            knockbackX: wave.knockbackX,
+            knockbackY: -210,
+            guardDamage: wave.guardDamage,
+            style: 'laser',
+            life: 1.0
+          });
+          particles.spawnRing(this.x + this.facing * 28, this.y - this.h * 0.52, '#38bdf8', 54, 4, 0.24);
+          particles.addShake(9);
         } else {
           // KATANA CRESCENT WAVE
           spawnProjectile({
@@ -923,7 +1097,7 @@ window.EdgeDuel = window.EdgeDuel || {};
         attacker.weapon.sweetspotDist > 0 &&
         Math.abs(attacker.x - this.x) >= attacker.weapon.sweetspotDist;
 
-      let dmgMult = 1;
+      let dmgMult = attacker && attacker.levelDmgMult ? attacker.levelDmgMult : 1;
       if (isCounter) dmgMult *= 1 + (attacker && attacker.character ? attacker.character.counterBonus : 0.25);
       if (isSweetspot) dmgMult *= 1.3;
 
@@ -934,6 +1108,12 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.flashTimer = 0.12;
       this.scaleX = 0.78;
       this.scaleY = 1.22;
+
+      if (hit.freeze || (hit.melee && hit.heavy && attacker && attacker.weapon && attacker.weapon.freezeOnHeavy)) {
+        this.freezeTimer = 2.8;
+        particles.spawnHitSparks(hitX, hitY, '#38bdf8', 12, incomingDir, 320);
+        particles.spawnCallout(this.x, this.y - this.h - 36, 'EINGEFROREN!', '#0284c7');
+      }
 
       if (attacker) {
         const energyMult = (attacker.weapon && attacker.weapon.energyGainMult ? attacker.weapon.energyGainMult : 1) * (attacker.character ? attacker.character.energyMult : 1);

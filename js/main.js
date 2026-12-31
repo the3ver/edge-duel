@@ -66,6 +66,10 @@
     rewardBanner: document.getElementById('reward-banner'),
     p1HudBadge: document.getElementById('p1-hud-badge'),
     p1HudName: document.getElementById('p1-hud-name'),
+    hudRankPill: document.getElementById('hud-rank-pill'),
+    menuRankTitle: document.getElementById('menu-rank-title'),
+    menuRankBonus: document.getElementById('menu-rank-bonus'),
+    menuXpFill: document.getElementById('menu-xp-fill'),
     charButtons: document.querySelectorAll('.char-btn'),
     p2CharPicker: document.getElementById('p2-char-picker'),
     btnAchHud: document.getElementById('btn-ach-hud'),
@@ -246,11 +250,18 @@
       els.btnStart.innerHTML = `${btnText} <span class="key-hint">Enter</span>`;
       els.btnResume.classList.toggle('hidden', !showResume);
       if (reward && reward.total > 0) {
-        els.rewardBanner.textContent = `🪙 +${reward.total} Münzen erhalten! (${reward.parts.join(' · ')})`;
+        let xpPart = '';
+        if (reward.xp) {
+          xpPart = reward.xp.leveledUp
+            ? ` · ⬆️ LEVEL UP! Lv.${reward.xp.newLevel} ${reward.xp.rank.name} (+${reward.xp.levelUpCoins} 🪙)`
+            : ` · +${reward.xp.gainedXp} XP`;
+        }
+        els.rewardBanner.textContent = `🪙 +${reward.total} Münzen (${reward.parts.join(' · ')})${xpPart}`;
         els.rewardBanner.classList.remove('hidden');
       } else {
         els.rewardBanner.classList.add('hidden');
       }
+      if (typeof refreshProgressionUI === 'function') refreshProgressionUI();
       els.menuOverlay.classList.remove('hidden');
       if (typeof refreshControlsUI === 'function') {
         refreshControlsUI();
@@ -549,7 +560,34 @@
     game.gamepad.refreshInfo();
   }
 
+  function refreshProgressionUI() {
+    if (!game || !game.progression) return;
+    const p = game.progression;
+    const rank = p.getRankInfo();
+    const b = p.getBonuses();
+    const needed = p.getXpNeeded();
+    const pct = p.level >= 20 ? 100 : Math.min(100, Math.round((p.xp / needed) * 100));
+
+    if (els.hudRankPill) {
+      els.hudRankPill.textContent = `Lv.${p.level} ${rank.name}`;
+      els.hudRankPill.style.background = rank.color;
+    }
+    if (els.menuRankTitle) {
+      els.menuRankTitle.textContent = `Lv. ${p.level} · ${rank.name} (${p.level >= 20 ? 'MAX' : `${p.xp}/${needed} XP`})`;
+      els.menuRankTitle.style.color = rank.color;
+    }
+    if (els.menuRankBonus) {
+      const dmgPct = Math.round((b.damageMult - 1) * 100);
+      const enPct = Math.round((b.energyMult - 1) * 100);
+      els.menuRankBonus.textContent = `${p.totalWins} Siege · 1P/Story-Bonus: +${dmgPct}% Schaden · +${b.bonusHp} LP · +${enPct}% Energie`;
+    }
+    if (els.menuXpFill) {
+      els.menuXpFill.style.width = `${pct}%`;
+    }
+  }
+
   function refreshControlsUI() {
+    refreshProgressionUI();
     renderPlayerKeybinds(els.p1ControlsList, 'p1', game.p1.controls);
     renderWeaponInfoStrip();
     updateControllerStatusUI();
@@ -610,7 +648,9 @@
           const unlocked = idx <= game.storyUnlocked;
           const done = game.storyCleared.includes(idx);
           const active = idx === game.storyChapter;
-          return `<button type="button" class="step-btn ${done ? 'done' : ''} ${active ? 'active' : ''}" data-chapter="${idx}" ${unlocked ? '' : 'disabled'} title="Kapitel ${c.chapter}: ${c.rival.name}">${c.chapter}</button>`;
+          const stars = game.storyStars[idx] || 0;
+          const starMark = stars > 0 ? '★'.repeat(stars) : '';
+          return `<button type="button" class="step-btn ${done ? 'done' : ''} ${active ? 'active' : ''}" data-chapter="${idx}" ${unlocked ? '' : 'disabled'} title="Kapitel ${c.chapter}: ${c.rival.name}${starMark ? ' (' + starMark + ')' : ''}">${c.chapter}${stars > 0 ? '★' : ''}</button>`;
         }).join('');
         els.storyStepsContainer.querySelectorAll('.step-btn').forEach((b) => {
           b.addEventListener('click', () => {

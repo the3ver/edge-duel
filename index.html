@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>EDGE DUEL — 2-Player Minimalist 1v1 Fighter</title>
-  <link rel="stylesheet" href="style.css?v=2.9">
+  <link rel="stylesheet" href="style.css?v=3.0">
 </head>
 
 <body>
@@ -21,6 +21,7 @@
           <div class="fighter-identity">
             <span class="badge p1-badge" id="p1-hud-badge">P1</span>
             <span class="fighter-name" id="p1-hud-name">KARMESIN</span>
+            <span class="rank-pill" id="hud-rank-pill">Lv.1 ANFÄNGER</span>
           </div>
           <div class="round-pips" id="p1-rounds" aria-label="Spieler 1 Rundensiege">
             <span class="pip"></span>
@@ -57,7 +58,7 @@
             aria-label="Touch-Steuerung">📱</button>
           <button id="btn-shop-hud" class="coin-pill" type="button" title="Shop öffnen">🪙 <span
               id="hud-coins">0</span></button>
-          <button id="btn-updates" class="version-pill" type="button" title="Was wurde upgedatet?">v2.12 <span
+          <button id="btn-updates" class="version-pill" type="button" title="Was wurde upgedatet?">v3.0 <span
               class="update-dot" id="update-dot"></span></button>
         </div>
       </div>
@@ -153,6 +154,13 @@
             <span class="brand-mark p2-mark"></span>
           </div>
           <p class="menu-subtitle" id="menu-subtitle">Minimalistisches 1v1 Kampfspiel · Best of 3</p>
+          <div class="rank-bar-card" id="rank-bar-card">
+            <div class="rank-bar-top">
+              <span class="rank-bar-title" id="menu-rank-title">Lv. 1 · ANFÄNGER</span>
+              <span class="rank-bar-bonus" id="menu-rank-bonus">0 Siege · Nächstes Lv.: +2% Schaden &amp; +2 LP</span>
+            </div>
+            <div class="xp-track"><div class="xp-fill" id="menu-xp-fill"></div></div>
+          </div>
           <div class="reward-banner hidden" id="reward-banner"></div>
 
           <!-- Mode, Difficulty, Stage & Controls Presets -->
@@ -243,6 +251,10 @@
                 <button type="button" class="weapon-btn" data-player="p1" data-weapon="bow">Bogen</button>
                 <button type="button" class="weapon-btn" data-player="p1" data-weapon="whip">Peitsche</button>
                 <button type="button" class="weapon-btn" data-player="p1" data-weapon="greatsword">Großschwert</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="boomerang">Bumerang</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="froststaff">Frost-Stab</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="chakram">Chakram</button>
+                <button type="button" class="weapon-btn" data-player="p1" data-weapon="railgun">Plasma-Kanone</button>
               </div>
             </div>
             <div class="stage-picker" id="p2-weapon-picker">
@@ -257,6 +269,10 @@
                 <button type="button" class="weapon-btn" data-player="p2" data-weapon="bow">Bogen</button>
                 <button type="button" class="weapon-btn" data-player="p2" data-weapon="whip">Peitsche</button>
                 <button type="button" class="weapon-btn" data-player="p2" data-weapon="greatsword">Großschwert</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="boomerang">Bumerang</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="froststaff">Frost-Stab</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="chakram">Chakram</button>
+                <button type="button" class="weapon-btn" data-player="p2" data-weapon="railgun">Plasma-Kanone</button>
               </div>
             </div>
           </div>
@@ -347,7 +363,7 @@
             <button type="button" class="secondary-btn" id="btn-shop">SHOP <span class="key-hint">🪙 <span
                   id="menu-coins">0</span></span></button>
             <button type="button" class="secondary-btn" id="btn-changelog">UPDATES <span class="key-hint"
-                id="menu-version-tag">v2.12</span></button>
+                id="menu-version-tag">v3.0</span></button>
           </div>
         </div>
       </div>
@@ -422,15 +438,16 @@
   <script defer src="js/Characters.js?v=2.9"></script>
   <script defer src="js/Story.js?v=2.9"></script>
   <script defer src="js/Cutscene.js?v=2.9"></script>
-  <script defer src="js/Shop.js?v=2.9"></script>
-  <script defer src="js/Achievements.js?v=2.9"></script>
-  <script defer src="js/Online.js?v=2.9"></script>
-  <script defer src="js/Gamepad.js?v=2.12"></script>
-  <script defer src="js/Changelog.js?v=2.12"></script>
-  <script defer src="js/Fighter.js?v=2.12"></script>
-  <script defer src="js/AI.js?v=2.12"></script>
-  <script defer src="js/Game.js?v=2.12"></script>
-  <script defer src="js/main.js?v=2.12"></script>
+  <script defer src="js/Shop.js?v=3.0"></script>
+  <script defer src="js/Progression.js?v=3.0"></script>
+  <script defer src="js/Achievements.js?v=3.0"></script>
+  <script defer src="js/Online.js?v=3.0"></script>
+  <script defer src="js/Gamepad.js?v=3.0"></script>
+  <script defer src="js/Changelog.js?v=3.0"></script>
+  <script defer src="js/Fighter.js?v=3.0"></script>
+  <script defer src="js/AI.js?v=3.0"></script>
+  <script defer src="js/Game.js?v=3.0"></script>
+  <script defer src="js/main.js?v=3.0"></script>
 </body>
 
 </html>
