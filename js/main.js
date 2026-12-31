@@ -603,7 +603,7 @@
 
     if (game.gameMode === 'online') {
       els.difficultyPicker.classList.add('hidden');
-      els.layoutPicker.classList.add('hidden');
+      els.layoutPicker.classList.remove('hidden');
       els.stagePicker.classList.toggle('hidden', game.online.role === 'guest');
       els.p2WeaponPicker.classList.add('hidden');
       if (els.p2CharPicker) els.p2CharPicker.classList.add('hidden');
@@ -629,7 +629,7 @@
       const diffName = (ns.AI_DIFFICULTIES[ch.rival.difficulty] || ns.AI_DIFFICULTIES.medium).name;
 
       els.difficultyPicker.classList.add('hidden');
-      els.layoutPicker.classList.add('hidden');
+      els.layoutPicker.classList.remove('hidden');
       els.stagePicker.classList.add('hidden');
       els.p2WeaponPicker.classList.add('hidden');
       if (els.p2CharPicker) els.p2CharPicker.classList.add('hidden');
@@ -679,7 +679,7 @@
     } else if (game.gameMode === 'ai') {
       const diffName = (ns.AI_DIFFICULTIES[game.ai.difficulty] || ns.AI_DIFFICULTIES.medium).name;
       els.difficultyPicker.classList.remove('hidden');
-      els.layoutPicker.classList.add('hidden');
+      els.layoutPicker.classList.remove('hidden');
       els.stagePicker.classList.remove('hidden');
       els.p2WeaponPicker.classList.remove('hidden');
       if (els.p2CharPicker) els.p2CharPicker.classList.remove('hidden');
