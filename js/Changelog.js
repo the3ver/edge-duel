@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v2.11';
+  const CURRENT_VERSION = 'v2.12';
 
   const CHANGELOG = [
+    {
+      version: 'v2.12',
+      title: 'Frei anpassbare Controller-Belegung',
+      highlights: [
+        'Alle Controller-Tasten (Nintendo & Xbox/PS) können jetzt per Klick direkt im Menü frei umbelegt werden – inkl. Rechter Stick & automatischem Speichern!',
+        'Deine Wunsch-Belegung (ZR Block, R-Stick Schwer, R Dash, A Spezial, Y Leicht, B Sprung) ist als Nintendo-Standard hinterlegt + ↺ Standard-Reset'
+      ]
+    },
     {
       version: 'v2.11',
       title: 'Nintendo-Layout angepasst (Smash-Style)',

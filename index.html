@@ -57,7 +57,7 @@
             aria-label="Touch-Steuerung">📱</button>
           <button id="btn-shop-hud" class="coin-pill" type="button" title="Shop öffnen">🪙 <span
               id="hud-coins">0</span></button>
-          <button id="btn-updates" class="version-pill" type="button" title="Was wurde upgedatet?">v2.11 <span
+          <button id="btn-updates" class="version-pill" type="button" title="Was wurde upgedatet?">v2.12 <span
               class="update-dot" id="update-dot"></span></button>
         </div>
       </div>
@@ -300,22 +300,16 @@
             <p class="story-quote" id="story-quote">„Du kommst zu spät, Karmesin.“</p>
           </div>
 
-          <!-- Controller Layout Card (shown when Xbox/PS or Nintendo layout is selected) -->
+          <!-- Controller Layout Card (Click any button to rebind!) -->
           <div class="controller-card hidden" id="controller-panel">
             <div class="controller-head">
-              <span id="controller-title">🎮 CONTROLLER-LAYOUT (XBOX / PLAYSTATION)</span>
-              <span class="controller-status" id="controller-status">Kein Controller erkannt – drücke eine Taste am Gamepad</span>
+              <span id="controller-title">🔴 NINTENDO-LAYOUT (KLICK ZUM ÄNDERN)</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="controller-status" id="controller-status">Kein Controller erkannt – drücke eine Taste am Gamepad</span>
+                <button type="button" class="secondary-btn btn-sm" id="btn-reset-gamepad">↺ Standard</button>
+              </div>
             </div>
-            <div class="controller-grid" id="controller-grid">
-              <div><kbd>Stick</kbd> / <kbd>D-Pad</kbd> <span>Bewegen</span></div>
-              <div><kbd>A</kbd> / <kbd>✕</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
-              <div><kbd>LB</kbd> / <kbd>LT</kbd> / <kbd>↓</kbd> <span>Block / Parry</span></div>
-              <div><kbd>X</kbd> / <kbd>☐</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
-              <div><kbd>Y</kbd> / <kbd>△</kbd> <span>Schwerer Schlag (Guard Break)</span></div>
-              <div><kbd>B</kbd> / <kbd>○</kbd> / <kbd>RB</kbd> <span>Dash (i-Frames)</span></div>
-              <div><kbd>RT</kbd> / <kbd>R2</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
-              <div><kbd>Start</kbd> / <kbd>Options</kbd> <span>Kampf starten / Pause</span></div>
-            </div>
+            <div class="controller-grid" id="controller-grid"></div>
           </div>
 
           <!-- Controls Reference (Click any key to rebind) -->
@@ -353,7 +347,7 @@
             <button type="button" class="secondary-btn" id="btn-shop">SHOP <span class="key-hint">🪙 <span
                   id="menu-coins">0</span></span></button>
             <button type="button" class="secondary-btn" id="btn-changelog">UPDATES <span class="key-hint"
-                id="menu-version-tag">v2.11</span></button>
+                id="menu-version-tag">v2.12</span></button>
           </div>
         </div>
       </div>
@@ -431,12 +425,12 @@
   <script defer src="js/Shop.js?v=2.9"></script>
   <script defer src="js/Achievements.js?v=2.9"></script>
   <script defer src="js/Online.js?v=2.9"></script>
-  <script defer src="js/Gamepad.js?v=2.11"></script>
-  <script defer src="js/Changelog.js?v=2.11"></script>
-  <script defer src="js/Fighter.js?v=2.11"></script>
-  <script defer src="js/AI.js?v=2.11"></script>
-  <script defer src="js/Game.js?v=2.11"></script>
-  <script defer src="js/main.js?v=2.11"></script>
+  <script defer src="js/Gamepad.js?v=2.12"></script>
+  <script defer src="js/Changelog.js?v=2.12"></script>
+  <script defer src="js/Fighter.js?v=2.12"></script>
+  <script defer src="js/AI.js?v=2.12"></script>
+  <script defer src="js/Game.js?v=2.12"></script>
+  <script defer src="js/main.js?v=2.12"></script>
 </body>
 
 </html>

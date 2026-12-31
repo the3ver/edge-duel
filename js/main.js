@@ -90,6 +90,7 @@
     controllerTitle: document.getElementById('controller-title'),
     controllerGrid: document.getElementById('controller-grid'),
     controllerStatus: document.getElementById('controller-status'),
+    btnResetGamepad: document.getElementById('btn-reset-gamepad'),
     controlsGrid: document.querySelector('.controls-grid'),
     btnUpdates: document.getElementById('btn-updates'),
     btnChangelog: document.getElementById('btn-changelog'),
@@ -464,32 +465,15 @@
 
   let activeControllerMode = null; // null | 'controller' | 'nintendo'
 
-  const CONTROLLER_TEMPLATES = {
-    controller: {
-      title: '🎮 CONTROLLER-LAYOUT (XBOX / PLAYSTATION)',
-      html: `
-        <div><kbd>Stick</kbd> / <kbd>D-Pad</kbd> <span>Bewegen</span></div>
-        <div><kbd>A</kbd> / <kbd>✕</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
-        <div><kbd>LB</kbd> / <kbd>LT</kbd> / <kbd>↓</kbd> <span>Block / Parry</span></div>
-        <div><kbd>X</kbd> / <kbd>☐</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
-        <div><kbd>Y</kbd> / <kbd>△</kbd> <span>Schwerer Schlag (Guard Break)</span></div>
-        <div><kbd>B</kbd> / <kbd>○</kbd> / <kbd>RB</kbd> <span>Dash (i-Frames)</span></div>
-        <div><kbd>RT</kbd> / <kbd>R2</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
-        <div><kbd>Start</kbd> / <kbd>Options</kbd> <span>Kampf starten / Pause</span></div>`
-    },
-    nintendo: {
-      title: '🔴 NINTENDO-LAYOUT (SWITCH PRO / JOY-CON)',
-      html: `
-        <div><kbd>L-Stick</kbd> / <kbd>Steuerkreuz</kbd> <span>Bewegen</span></div>
-        <div><kbd>B</kbd> / <kbd>↑</kbd> <span>Springen</span></div>
-        <div><kbd>ZR</kbd> <span>Block / Perfekter Parry</span></div>
-        <div><kbd>Y</kbd> <span>Leichter Angriff (3er-Combo)</span></div>
-        <div><kbd>R-Stick</kbd> <span>Schwerer Schlag (neigen / drücken)</span></div>
-        <div><kbd>R</kbd> <span>Dash (i-Frames)</span></div>
-        <div><kbd>A</kbd> <span>Spezial (50% / 100% Overdrive)</span></div>
-        <div><kbd>+</kbd> <span>Start / Pause</span></div>`
-    }
-  };
+  const GAMEPAD_ACTIONS = [
+    { key: 'jump', label: 'Springen' },
+    { key: 'block', label: 'Block / Perfekter Parry' },
+    { key: 'light', label: 'Leichter Angriff (3er-Combo)' },
+    { key: 'heavy', label: 'Schwerer Schlag (Guard Break)' },
+    { key: 'dash', label: 'Dash (i-Frames)' },
+    { key: 'special', label: 'Spezial (50% / 100% Overdrive)' },
+    { key: 'start', label: 'Start / Pause' }
+  ];
 
   function updateControllerStatusUI() {
     if (!els.controllerStatus || !game.gamepad) return;
@@ -501,10 +485,54 @@
       els.controllerStatus.textContent = 'Kein Controller erkannt – drücke eine Taste am Gamepad';
       els.controllerStatus.classList.remove('connected');
     }
-    if (activeControllerMode && CONTROLLER_TEMPLATES[activeControllerMode]) {
-      if (els.controllerTitle) els.controllerTitle.textContent = CONTROLLER_TEMPLATES[activeControllerMode].title;
-      if (els.controllerGrid) els.controllerGrid.innerHTML = CONTROLLER_TEMPLATES[activeControllerMode].html;
+    if (!activeControllerMode || !els.controllerGrid) return;
+    const layKey = activeControllerMode === 'nintendo' ? 'nintendo' : 'xbox';
+    if (els.controllerTitle) {
+      els.controllerTitle.textContent =
+        layKey === 'nintendo'
+          ? '🔴 NINTENDO-LAYOUT (KLICK ZUM ÄNDERN)'
+          : '🎮 XBOX / PLAYSTATION-LAYOUT (KLICK ZUM ÄNDERN)';
     }
+
+    const binds = game.gamepad.getBindings(layKey);
+    els.controllerGrid.innerHTML = '<div><kbd>L-Stick</kbd> / <kbd>D-Pad</kbd> <span>Bewegen</span></div>';
+    for (const act of GAMEPAD_ACTIONS) {
+      const row = document.createElement('div');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'keybind-btn';
+      const isCapturing = game.gamepad.captureAction === act.key && game.gamepad.layout === layKey;
+      if (isCapturing) {
+        btn.classList.add('listening');
+        btn.textContent = 'Gamepad drücken…';
+      } else {
+        btn.textContent = ns.formatGamepadBinding(layKey, binds[act.key]);
+      }
+      btn.title = 'Klicken und Taste oder R-Stick am Controller drücken (Esc zum Abbrechen)';
+      btn.addEventListener('click', () => {
+        if (isCapturing) {
+          game.gamepad.cancelCapture();
+        } else {
+          game.gamepad.startCapture(layKey, act.key, () => updateControllerStatusUI());
+        }
+        updateControllerStatusUI();
+      });
+      const span = document.createElement('span');
+      span.textContent = act.label;
+      row.appendChild(btn);
+      row.appendChild(span);
+      els.controllerGrid.appendChild(row);
+    }
+  }
+
+  if (els.btnResetGamepad) {
+    els.btnResetGamepad.addEventListener('click', () => {
+      if (!game.gamepad) return;
+      const layKey = activeControllerMode === 'nintendo' ? 'nintendo' : 'xbox';
+      game.gamepad.cancelCapture();
+      game.gamepad.resetLayout(layKey);
+      updateControllerStatusUI();
+    });
   }
 
   if (game.gamepad) {
@@ -1104,6 +1132,11 @@
       }
 
       if (e.code === 'Escape') {
+        if (game.gamepad && game.gamepad.captureAction) {
+          game.gamepad.cancelCapture();
+          updateControllerStatusUI();
+          return;
+        }
         if (game.mode === 'fight' || game.mode === 'paused') {
           game.togglePause();
         }
