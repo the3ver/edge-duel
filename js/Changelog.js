@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.2';
+  const CURRENT_VERSION = 'v3.3';
 
   const CHANGELOG = [
+    {
+      version: 'v3.3',
+      title: 'Controller-Fix (Auto-Kalibrierung & Multi-Slot-Erkennung)',
+      highlights: [
+        'Automatische Achsen-Kalibrierung: Behebt das Problem, dass Controller mit ruhenden Trigger-/Stick-Achsen (-1.0) im Spiel blockiert wurden',
+        'Alle Controller-Slots werden in 1P, Story & Online automatisch für Spieler 1 erkannt (auch wenn Windows virtuelle Gamepads auf Slot 0 legt!)',
+        'Keine verschluckten Tastendrücke mehr bei Hitstop + Live-Aktivitätsanzeige im Controller-Menü'
+      ]
+    },
     {
       version: 'v3.2',
       title: 'K.O.-Drift behoben & Handy-Querformat (Landscape)',

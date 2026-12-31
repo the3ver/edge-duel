@@ -1,7 +1,7 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const DEADZONE = 0.28;
+  const DEADZONE = 0.3;
   const STORAGE_KEY = 'edgeDuel_gamepad_v1';
 
   const DEFAULT_BINDINGS = {
@@ -60,22 +60,31 @@ window.EdgeDuel = window.EdgeDuel || {};
 
   class GamepadManager {
     constructor() {
-      this.prevStates = [new Map(), new Map()];
+      this.prevStates = new Map();     // pad.index -> Map(action -> bool)
+      this.baseAxes = new Map();       // pad.index -> resting axes snapshot
       this.connectedCount = 0;
       this.names = [];
-      this.layout = 'nintendo'; // Default to user's Nintendo layout; switches cleanly per selection
+      this.lastInputLabel = '';
+      this.layout = 'nintendo';
       this.bindings = {
         nintendo: cloneBindings(DEFAULT_BINDINGS.nintendo),
         xbox: cloneBindings(DEFAULT_BINDINGS.xbox)
       };
       this.captureAction = null;
-      this.capturePrevBtns = null;
+      this.capturePrev = new Map();
       this.onCaptureDone = null;
       this.onChange = null;
+      this.onActivity = null;
 
       this.loadBindings();
       window.addEventListener('gamepadconnected', () => this.refreshInfo());
-      window.addEventListener('gamepaddisconnected', () => this.refreshInfo());
+      window.addEventListener('gamepaddisconnected', (e) => {
+        if (e.gamepad) {
+          this.prevStates.delete(e.gamepad.index);
+          this.baseAxes.delete(e.gamepad.index);
+        }
+        this.refreshInfo();
+      });
     }
 
     loadBindings() {
@@ -121,7 +130,6 @@ window.EdgeDuel = window.EdgeDuel || {};
       const map = this.bindings[lay];
       if (!map[action]) return;
       const prev = map[action];
-      // Swap if another action already uses this exact button/stick
       for (const act of Object.keys(map)) {
         if (act !== action && sameBinding(map[act], newBind)) {
           map[act] = { ...prev };
@@ -135,12 +143,12 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.setLayout(layout);
       this.captureAction = action;
       this.onCaptureDone = onDone || null;
-      this.capturePrevBtns = null;
+      this.capturePrev.clear();
     }
 
     cancelCapture() {
       this.captureAction = null;
-      this.capturePrevBtns = null;
+      this.capturePrev.clear();
       this.onCaptureDone = null;
     }
 
@@ -165,17 +173,36 @@ window.EdgeDuel = window.EdgeDuel || {};
       }
     }
 
+    getAxisDelta(pad, idx) {
+      if (!pad.axes || idx >= pad.axes.length) return 0;
+      if (!this.baseAxes.has(pad.index)) {
+        // Record initial resting axis values (handles axes that rest at -1.0 or +1.0!)
+        const snap = [];
+        for (let i = 0; i < pad.axes.length; i++) {
+          const v = pad.axes[i] || 0;
+          snap[i] = Math.abs(v) > 0.75 ? v : 0;
+        }
+        this.baseAxes.set(pad.index, snap);
+      }
+      const base = this.baseAxes.get(pad.index)[idx] || 0;
+      return (pad.axes[idx] || 0) - base;
+    }
+
     isBtnDown(pad, idx) {
       const b = pad.buttons && pad.buttons[idx];
       return !!(b && (b.pressed || b.value > 0.45));
     }
 
+    isRightStickTilted(pad) {
+      const dx = this.getAxisDelta(pad, 2);
+      const dy = this.getAxisDelta(pad, 3);
+      return Math.abs(dx) > 0.45 || Math.abs(dy) > 0.45;
+    }
+
     isBindDown(pad, bind) {
       if (!bind) return false;
       if (bind.type === 'rstick') {
-        const rAxX = (pad.axes && pad.axes[2]) || 0;
-        const rAxY = (pad.axes && pad.axes[3]) || 0;
-        return Math.abs(rAxX) > 0.45 || Math.abs(rAxY) > 0.45 || this.isBtnDown(pad, 11);
+        return this.isRightStickTilted(pad) || this.isBtnDown(pad, 11);
       }
       return this.isBtnDown(pad, bind.index);
     }
@@ -187,15 +214,28 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     readPadActions(pad) {
-      const axX = (pad.axes && pad.axes[0]) || 0;
-      const axY = (pad.axes && pad.axes[1]) || 0;
+      const axX = this.getAxisDelta(pad, 0);
+      const axY = this.getAxisDelta(pad, 1);
       const lay = this.isNintendoPad(pad) ? 'nintendo' : 'xbox';
       const b = this.bindings[lay];
 
+      // Support HAT-switch D-Pad on non-standard DirectInput controllers (axes[9])
+      let hatLeft = false;
+      let hatRight = false;
+      let hatUp = false;
+      if (pad.axes && pad.axes.length >= 10 && pad.mapping !== 'standard') {
+        const h = pad.axes[9];
+        if (h >= -1.05 && h <= 1.05) {
+          if (Math.abs(h + 1.0) < 0.15) hatUp = true;
+          if (Math.abs(h - 0.714) < 0.15) hatLeft = true;
+          if (Math.abs(h + 0.428) < 0.15) hatRight = true;
+        }
+      }
+
       return {
-        left: axX < -DEADZONE || this.isBtnDown(pad, 14),
-        right: axX > DEADZONE || this.isBtnDown(pad, 15),
-        jump: this.isBindDown(pad, b.jump) || this.isBtnDown(pad, 12) || axY < -0.58,
+        left: axX < -DEADZONE || this.isBtnDown(pad, 14) || hatLeft,
+        right: axX > DEADZONE || this.isBtnDown(pad, 15) || hatRight,
+        jump: this.isBindDown(pad, b.jump) || this.isBtnDown(pad, 12) || hatUp || axY < -0.58,
         block: this.isBindDown(pad, b.block),
         light: this.isBindDown(pad, b.light),
         heavy: this.isBindDown(pad, b.heavy),
@@ -207,43 +247,38 @@ window.EdgeDuel = window.EdgeDuel || {};
       };
     }
 
-    pollCapture(pad) {
-      const curBtns = [];
-      for (let i = 0; i < (pad.buttons ? pad.buttons.length : 0); i++) {
-        curBtns[i] = this.isBtnDown(pad, i);
-      }
-      const rAxX = (pad.axes && pad.axes[2]) || 0;
-      const rAxY = (pad.axes && pad.axes[3]) || 0;
-      const rStickNow = Math.abs(rAxX) > 0.55 || Math.abs(rAxY) > 0.55;
-
-      if (!this.capturePrevBtns) {
-        this.capturePrevBtns = { btns: curBtns, rStick: rStickNow };
-        return;
-      }
-
-      // Check newly tilted right stick
-      if (rStickNow && !this.capturePrevBtns.rStick) {
-        const act = this.captureAction;
-        const cb = this.onCaptureDone;
-        this.setBinding(this.layout, act, { type: 'rstick' });
-        this.cancelCapture();
-        if (cb) cb();
-        return;
-      }
-
-      // Check newly pressed button
-      for (let i = 0; i < curBtns.length; i++) {
-        if (curBtns[i] && !this.capturePrevBtns.btns[i]) {
+    pollCapture(pads) {
+      for (const pad of pads) {
+        const curBtns = [];
+        for (let i = 0; i < (pad.buttons ? pad.buttons.length : 0); i++) {
+          curBtns[i] = this.isBtnDown(pad, i);
+        }
+        const rStickNow = this.isRightStickTilted(pad);
+        const prev = this.capturePrev.get(pad.index);
+        if (!prev) {
+          this.capturePrev.set(pad.index, { btns: curBtns, rStick: rStickNow });
+          continue;
+        }
+        if (rStickNow && !prev.rStick) {
           const act = this.captureAction;
           const cb = this.onCaptureDone;
-          this.setBinding(this.layout, act, { type: 'btn', index: i });
+          this.setBinding(this.layout, act, { type: 'rstick' });
           this.cancelCapture();
           if (cb) cb();
           return;
         }
+        for (let i = 0; i < curBtns.length; i++) {
+          if (curBtns[i] && !prev.btns[i]) {
+            const act = this.captureAction;
+            const cb = this.onCaptureDone;
+            this.setBinding(this.layout, act, { type: 'btn', index: i });
+            this.cancelCapture();
+            if (cb) cb();
+            return;
+          }
+        }
+        this.capturePrev.set(pad.index, { btns: curBtns, rStick: rStickNow });
       }
-
-      this.capturePrevBtns = { btns: curBtns, rStick: rStickNow };
     }
 
     poll(game) {
@@ -255,20 +290,26 @@ window.EdgeDuel = window.EdgeDuel || {};
       }
       if (pads.length === 0) return;
 
-      // Intercept input when capturing a new controller binding
       if (this.captureAction) {
-        this.pollCapture(pads[0]);
+        this.pollCapture(pads);
         return;
       }
 
-      const fighters = [game.p1, game.p2];
-      for (let i = 0; i < Math.min(2, pads.length); i++) {
-        const pad = pads[i];
-        const actions = this.readPadActions(pad);
-        const prev = this.prevStates[i];
-        const fighter = fighters[i];
+      const combatKeys = ['left', 'right', 'jump', 'block', 'light', 'heavy', 'dash', 'special'];
+      const isPvP = game.gameMode === 'pvp';
 
-        if (i === 0) {
+      for (let slot = 0; slot < pads.length; slot++) {
+        const pad = pads[slot];
+        const actions = this.readPadActions(pad);
+        if (!this.prevStates.has(pad.index)) this.prevStates.set(pad.index, new Map());
+        const prev = this.prevStates.get(pad.index);
+
+        // In solo/story/online modes, ANY connected controller controls Player 1!
+        // In 2P Lokal, slot 0 -> P1, slot 1 -> P2.
+        const targetFighter = isPvP ? (slot === 0 ? game.p1 : slot === 1 ? game.p2 : null) : game.p1;
+        const isPrimary = !isPvP || slot === 0;
+
+        if (isPrimary) {
           const justStart = actions.start && !prev.get('start');
           const justConfirm = actions.confirm && !prev.get('confirm');
           const justCancel = actions.cancel && !prev.get('cancel');
@@ -284,17 +325,28 @@ window.EdgeDuel = window.EdgeDuel || {};
           }
         }
 
-        const allowFighter = i === 0 || game.gameMode === 'pvp';
-        if (allowFighter && fighter && fighter.controls) {
-          const combatKeys = ['left', 'right', 'jump', 'block', 'light', 'heavy', 'dash', 'special'];
+        if (targetFighter && targetFighter.controls) {
           for (const act of combatKeys) {
             const isNow = !!actions[act];
             const was = !!prev.get(act);
-            const code = fighter.controls[act] && fighter.controls[act][0];
+            const code = targetFighter.controls[act] && targetFighter.controls[act][0];
             if (!code) continue;
-            if (isNow !== was) {
-              game.input.setVirtualKey(code, isNow);
-              if (i === 0 && game.gameMode === 'online' && game.online.role === 'guest') {
+
+            if (isNow) {
+              // Keep continuous hold synced (left/right/block) AND fire edge-trigger on fresh press
+              if (!was) {
+                game.input.setVirtualKey(code, true);
+                this.lastInputLabel = act.toUpperCase();
+                if (this.onActivity) this.onActivity(this.lastInputLabel);
+              } else {
+                game.input.down.add(code);
+              }
+              if (targetFighter === game.p1 && game.gameMode === 'online' && game.online.role === 'guest' && !was) {
+                game.sendGuestInputNow(true);
+              }
+            } else if (was) {
+              game.input.setVirtualKey(code, false);
+              if (targetFighter === game.p1 && game.gameMode === 'online' && game.online.role === 'guest') {
                 game.sendGuestInputNow(true);
               }
             }

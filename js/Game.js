@@ -689,7 +689,8 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     step(dt) {
-      if (this.gamepad) {
+      // Poll gamepad only when not in hitstop so button presses are never swallowed!
+      if (this.gamepad && this.hitstopTimer <= 0) {
         this.gamepad.poll(this);
       }
 
