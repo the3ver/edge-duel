@@ -1219,35 +1219,39 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.stroke();
           ctx.restore();
         } else if (this.moveTime >= m.startup && this.moveTime <= m.startup + m.active && m.reach > 0) {
-          // Layered glowing geometric slash arc (outer energy + bright hot core)
+          // Sleek dynamic tapering crescent slash wave + speed streaks
           const t = (this.moveTime - m.startup) / m.active;
           ctx.save();
-          const cx = this.facing * 12;
+          const cx = this.facing * 10;
           const cy = -this.h * 0.52;
           const outerR = m.reach;
-          const innerR = m.reach * 0.42;
-          const slashColor = m.name === 'overdrive' ? '#eab308' : this.color;
+          const innerR = m.reach * 0.52;
+          const slashColor = m.name === 'overdrive' ? '#facc15' : this.color;
+          const grad = ctx.createLinearGradient(cx, cy - outerR * 0.7, cx + this.facing * outerR, cy + outerR * 0.5);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          grad.addColorStop(0.45, slashColor);
+          grad.addColorStop(1, '#ffffff');
 
-          ctx.globalAlpha = (1 - t * 0.45) * 0.88;
-          ctx.fillStyle = slashColor;
+          ctx.globalAlpha = (1 - t * 0.5) * 0.85;
+          ctx.fillStyle = grad;
           ctx.beginPath();
           if (this.facing > 0) {
-            ctx.arc(cx, cy, outerR, -0.72, 0.55);
-            ctx.arc(cx, cy, innerR, 0.55, -0.72, true);
+            ctx.arc(cx, cy, outerR, -0.78, 0.58);
+            ctx.arc(cx - 8, cy + 4, innerR, 0.52, -0.74, true);
           } else {
-            ctx.arc(cx, cy, outerR, Math.PI - 0.55, Math.PI + 0.72);
-            ctx.arc(cx, cy, innerR, Math.PI + 0.72, Math.PI - 0.55, true);
+            ctx.arc(cx, cy, outerR, Math.PI - 0.58, Math.PI + 0.78);
+            ctx.arc(cx + 8, cy + 4, innerR, Math.PI + 0.74, Math.PI - 0.52, true);
           }
           ctx.closePath();
           ctx.fill();
 
-          // White-hot blade edge highlight
-          ctx.globalAlpha = (1 - t * 0.5) * 0.75;
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = m.heavy ? 4 : 2.5;
+          // Crisp inner motion streak
+          ctx.globalAlpha = (1 - t * 0.6) * 0.6;
+          ctx.strokeStyle = slashColor;
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          if (this.facing > 0) ctx.arc(cx, cy, outerR - 2, -0.68, 0.52);
-          else ctx.arc(cx, cy, outerR - 2, Math.PI - 0.52, Math.PI + 0.68);
+          if (this.facing > 0) ctx.arc(cx, cy, outerR * 0.82, -0.62, 0.42);
+          else ctx.arc(cx, cy, outerR * 0.82, Math.PI - 0.42, Math.PI + 0.62);
           ctx.stroke();
           ctx.restore();
         }
@@ -1265,26 +1269,23 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.restore();
       }
 
-      // Legs (minimalist armored geometric struts with subtle boot highlight)
+      // Legs (clean minimalist geometric struts)
       const stride = this.state === 'run' ? Math.sin(performance.now() * 0.018) * 9 : 0;
       ctx.fillStyle = strokeColor;
       ctx.beginPath();
       ctx.roundRect(-12 + stride * 0.5, -18, 9, 18, 3);
       ctx.roundRect(3 - stride * 0.5, -18, 9, 18, 3);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.fillRect(-10 + stride * 0.5, -15, 2.5, 11);
-      ctx.fillRect(5 - stride * 0.5, -15, 2.5, 11);
 
-      // Torso (3D cel-shaded armor plate with metallic rim sheen & belt detail)
+      // Torso (clean cel-shaded 2-tone silhouette with subtle top rim-light)
       const torsoTop = -this.h + 18;
       const torsoH = this.h - 32;
       if (this.flashTimer > 0) {
         ctx.fillStyle = '#ffffff';
       } else {
-        const torsoGrad = ctx.createLinearGradient(-this.w / 2, torsoTop, this.w / 2, torsoTop + torsoH);
+        const torsoGrad = ctx.createLinearGradient(0, torsoTop, 0, torsoTop + torsoH);
         torsoGrad.addColorStop(0, bodyColor);
-        torsoGrad.addColorStop(0.55, bodyColor);
+        torsoGrad.addColorStop(0.68, bodyColor);
         torsoGrad.addColorStop(1, this.darkColor || bodyColor);
         ctx.fillStyle = torsoGrad;
       }
@@ -1293,34 +1294,33 @@ window.EdgeDuel = window.EdgeDuel || {};
       ctx.beginPath();
       ctx.roundRect(-this.w / 2, torsoTop, this.w, torsoH, 8);
       ctx.fill();
-
-      // Specular metallic armor sheen & waist belt band
-      if (this.flashTimer <= 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(-this.w / 2, torsoTop, this.w, torsoH, 8);
-        ctx.clip();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.fillRect(-this.w / 2 + 2, torsoTop + 2, this.w * 0.36, torsoH - 4);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-        ctx.fillRect(-this.w / 2, torsoTop + torsoH - 10, this.w, 6);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.fillRect(-4, torsoTop + torsoH - 9, 8, 4);
-        ctx.restore();
-      }
       ctx.stroke();
 
-      // Head (3D shaded sphere with specular rim)
+      // Subtle shoulder rim highlight + dark waist trim (no blocky stripes!)
+      if (this.flashTimer <= 0) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-this.w / 2 + 7, torsoTop + 2.5);
+        ctx.lineTo(this.w / 2 - 7, torsoTop + 2.5);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.fillRect(-this.w / 2 + 2, torsoTop + torsoH - 8, this.w - 4, 4);
+      }
+
+      // Head (clean vertical 2-tone cel shading, no harsh white dot!)
       const headY = -this.h + 10;
       if (this.flashTimer > 0) {
         ctx.fillStyle = '#ffffff';
       } else {
-        const headGrad = ctx.createRadialGradient(-4, headY - 5, 2, 0, headY, 14);
-        headGrad.addColorStop(0, '#ffffff');
-        headGrad.addColorStop(0.25, bodyColor);
+        const headGrad = ctx.createLinearGradient(0, headY - 13, 0, headY + 13);
+        headGrad.addColorStop(0, bodyColor);
+        headGrad.addColorStop(0.75, bodyColor);
         headGrad.addColorStop(1, this.darkColor || bodyColor);
         ctx.fillStyle = headGrad;
       }
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, headY, 13, 0, Math.PI * 2);
       ctx.fill();

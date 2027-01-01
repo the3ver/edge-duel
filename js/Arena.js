@@ -395,7 +395,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       const t = this.theme;
       const mat = this.getMaterialType();
 
-      // 1) Floor procedural tile (64x64)
+      // 1) Floor procedural tile (64x64) — crisp high-contrast material textures
       const fc = document.createElement('canvas');
       fc.width = 64;
       fc.height = 64;
@@ -404,69 +404,82 @@ window.EdgeDuel = window.EdgeDuel || {};
       fctx.fillRect(0, 0, 64, 64);
 
       if (mat === 'volcanic') {
-        fctx.strokeStyle = 'rgba(249, 115, 22, 0.32)';
-        fctx.lineWidth = 1.5;
+        fctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        fctx.fillRect(0, 0, 32, 32);
+        fctx.fillRect(32, 32, 32, 32);
+        fctx.strokeStyle = 'rgba(249, 115, 22, 0.52)';
+        fctx.lineWidth = 2;
         fctx.beginPath();
         fctx.moveTo(0, 18); fctx.lineTo(22, 26); fctx.lineTo(44, 14); fctx.lineTo(64, 24);
         fctx.moveTo(22, 26); fctx.lineTo(30, 52); fctx.lineTo(64, 48);
         fctx.stroke();
-        fctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-        for (let i = 0; i < 18; i++) fctx.fillRect((i * 19) % 62, (i * 29) % 62, 2, 2);
+        fctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+        fctx.lineWidth = 0.8;
+        fctx.stroke();
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        for (let i = 0; i < 24; i++) fctx.fillRect((i * 19) % 62, (i * 29) % 62, 2, 2);
       } else if (mat === 'ice') {
-        fctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
-        fctx.lineWidth = 1.2;
+        fctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
+        fctx.beginPath();
+        fctx.moveTo(0, 0); fctx.lineTo(36, 0); fctx.lineTo(18, 32); fctx.closePath();
+        fctx.fill();
+        fctx.beginPath();
+        fctx.moveTo(32, 32); fctx.lineTo(64, 20); fctx.lineTo(64, 64); fctx.closePath();
+        fctx.fill();
+        fctx.strokeStyle = 'rgba(224, 242, 254, 0.34)';
+        fctx.lineWidth = 1.4;
         fctx.beginPath();
         fctx.moveTo(0, 64); fctx.lineTo(32, 0);
         fctx.moveTo(32, 64); fctx.lineTo(64, 0);
         fctx.moveTo(0, 28); fctx.lineTo(64, 44);
         fctx.stroke();
-        fctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
-        fctx.beginPath();
-        fctx.moveTo(8, 8); fctx.lineTo(24, 8); fctx.lineTo(14, 24); fctx.closePath();
-        fctx.fill();
       } else if (mat === 'wood') {
-        fctx.strokeStyle = 'rgba(255, 240, 210, 0.11)';
-        fctx.lineWidth = 1;
-        for (let y = 8; y < 64; y += 16) {
-          fctx.beginPath(); fctx.moveTo(0, y); fctx.lineTo(64, y); fctx.stroke();
+        for (let y = 0; y < 64; y += 16) {
+          fctx.fillStyle = y % 32 === 0 ? 'rgba(255, 230, 190, 0.07)' : 'rgba(0, 0, 0, 0.08)';
+          fctx.fillRect(0, y, 64, 15);
+          fctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+          fctx.fillRect(0, y + 15, 64, 1.5);
         }
-        fctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-        fctx.fillRect(0, 15, 64, 1.5);
-        fctx.fillRect(0, 31, 64, 1.5);
-        fctx.fillRect(0, 47, 64, 1.5);
-        fctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
-        fctx.fillRect(10, 6, 3, 3); fctx.fillRect(46, 22, 3, 3); fctx.fillRect(22, 38, 3, 3);
+        fctx.fillStyle = 'rgba(217, 119, 6, 0.45)';
+        fctx.fillRect(10, 6, 3.5, 3.5); fctx.fillRect(46, 22, 3.5, 3.5); fctx.fillRect(22, 38, 3.5, 3.5); fctx.fillRect(52, 54, 3.5, 3.5);
       } else if (mat === 'metal') {
-        fctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-        for (let y = 0; y < 64; y += 4) fctx.fillRect(0, y, 64, 1);
-        fctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        for (let y = 0; y < 64; y += 4) fctx.fillRect(0, y, 64, 1.2);
+        fctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        fctx.lineWidth = 1.5;
         fctx.strokeRect(0.5, 0.5, 63, 31);
         fctx.strokeRect(0.5, 32.5, 63, 31);
-        fctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
         for (const [rx, ry] of [[6, 6], [56, 6], [6, 38], [56, 38]]) {
-          fctx.beginPath(); fctx.arc(rx, ry, 1.6, 0, Math.PI * 2); fctx.fill();
+          fctx.beginPath(); fctx.arc(rx, ry, 2, 0, Math.PI * 2); fctx.fill();
         }
       } else if (mat === 'lunar') {
+        // Textured regolith dust + detailed micro-craters
         fctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-        fctx.beginPath(); fctx.arc(18, 22, 7, 0, Math.PI * 2); fctx.fill();
-        fctx.beginPath(); fctx.arc(48, 46, 9, 0, Math.PI * 2); fctx.fill();
-        fctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-        fctx.beginPath(); fctx.arc(19, 23, 5, 0, Math.PI * 2); fctx.fill();
-        fctx.beginPath(); fctx.arc(49, 47, 7, 0, Math.PI * 2); fctx.fill();
+        for (let i = 0; i < 36; i++) fctx.fillRect((i * 13 + 5) % 62, (i * 29 + 3) % 62, 2, 2);
+        fctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        for (let i = 0; i < 20; i++) fctx.fillRect((i * 23 + 9) % 62, (i * 17 + 11) % 62, 2, 2);
+        // Sculpted tile craters (highlight rim + dark interior)
+        for (const [cx, cy, r] of [[18, 22, 9], [48, 46, 11], [46, 14, 5]]) {
+          fctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+          fctx.beginPath(); fctx.arc(cx - 1, cy - 1, r + 1.5, 0, Math.PI * 2); fctx.fill();
+          fctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+          fctx.beginPath(); fctx.arc(cx + 1, cy + 1, r * 0.82, 0, Math.PI * 2); fctx.fill();
+        }
       } else if (mat === 'circuit') {
-        fctx.strokeStyle = 'rgba(234, 179, 8, 0.22)';
-        fctx.lineWidth = 1.2;
+        fctx.strokeStyle = 'rgba(234, 179, 8, 0.34)';
+        fctx.lineWidth = 1.5;
         fctx.beginPath();
         fctx.moveTo(0, 16); fctx.lineTo(20, 16); fctx.lineTo(28, 24); fctx.lineTo(64, 24);
         fctx.moveTo(12, 48); fctx.lineTo(38, 48); fctx.lineTo(46, 40); fctx.lineTo(64, 40);
         fctx.stroke();
-        fctx.fillStyle = 'rgba(234, 179, 8, 0.45)';
-        fctx.beginPath(); fctx.arc(20, 16, 2.2, 0, Math.PI * 2); fctx.fill();
-        fctx.beginPath(); fctx.arc(38, 48, 2.2, 0, Math.PI * 2); fctx.fill();
+        fctx.fillStyle = 'rgba(250, 204, 21, 0.65)';
+        fctx.beginPath(); fctx.arc(20, 16, 2.5, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(38, 48, 2.5, 0, Math.PI * 2); fctx.fill();
       } else {
-        // Architectural stone blocks
-        fctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-        fctx.lineWidth = 1;
+        // Architectural stone blocks with light bevel & mortar
+        fctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+        fctx.lineWidth = 1.2;
         fctx.strokeRect(0.5, 0.5, 31, 20);
         fctx.strokeRect(32.5, 0.5, 31, 20);
         fctx.strokeRect(-15.5, 21.5, 31, 20);
@@ -474,8 +487,8 @@ window.EdgeDuel = window.EdgeDuel || {};
         fctx.strokeRect(48.5, 21.5, 31, 20);
         fctx.strokeRect(0.5, 42.5, 31, 21);
         fctx.strokeRect(32.5, 42.5, 31, 21);
-        fctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-        for (let i = 0; i < 20; i++) fctx.fillRect((i * 17) % 62, (i * 23) % 62, 2, 2);
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        for (let i = 0; i < 24; i++) fctx.fillRect((i * 17) % 62, (i * 23) % 62, 2, 2);
       }
 
       // 2) Wall procedural tile (48x48)
@@ -874,6 +887,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       }
 
       // Contact shadows under fighters
+      this.renderStageFeatures(ctx);
       if (fighters) {
         for (const f of fighters) {
           const shadowY = this.findSurfaceBelow(f.x, f.y);
@@ -884,6 +898,209 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.beginPath();
           ctx.ellipse(f.x, shadowY + 1, 26 * scale, 5 * scale, 0, 0, Math.PI * 2);
           ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    renderStageFeatures(ctx) {
+      const k = this.stageKey;
+      ctx.save();
+
+      if (k === 'moon') {
+        // Sculpted 3D Moon Craters along the lunar surface + boulders + floating moon dust!
+        const craters = [
+          [165, 36, 9], [340, 48, 12], [560, 42, 10], [775, 52, 13], [955, 34, 9]
+        ];
+        for (const [cx, rx, ry] of craters) {
+          // Sunlit crater rim
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(cx, this.floorY + 2, rx + 5, ry + 2.5, 0, Math.PI, Math.PI * 2);
+          ctx.fill();
+          // Deep shaded crater bowl
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(cx, this.floorY + 5, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Inner crescent rim highlight
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, this.floorY + 5, rx - 2, ry - 1.5, 0, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+        }
+        // Small lunar boulders on surface
+        ctx.fillStyle = '#475569';
+        for (const [bx, bw, bh] of [[105, 16, 8], [450, 12, 6], [665, 18, 9], [1020, 14, 7]]) {
+          ctx.beginPath();
+          ctx.moveTo(bx, this.floorY);
+          ctx.lineTo(bx + bw * 0.25, this.floorY - bh);
+          ctx.lineTo(bx + bw * 0.8, this.floorY - bh * 0.85);
+          ctx.lineTo(bx + bw, this.floorY);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Floating low-gravity moon dust motes
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
+        for (let i = 0; i < 16; i++) {
+          const mx = (i * 79 + Math.sin(this.time * 0.7 + i) * 24) % this.width;
+          const my = this.floorY - 12 - ((this.time * 18 + i * 37) % 340);
+          ctx.fillRect(mx, my, 2.5, 2.5);
+        }
+      } else if (k === 'dojo') {
+        // Drifting pink Sakura cherry blossom petals + glowing red lanterns!
+        for (const lx of [150, 970]) {
+          ctx.strokeStyle = '#171a21';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 36); ctx.stroke();
+          ctx.fillStyle = 'rgba(230, 57, 70, 0.22)';
+          ctx.beginPath(); ctx.arc(lx, 54, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e63946';
+          ctx.beginPath(); ctx.roundRect(lx - 11, 36, 22, 30, 8); ctx.fill();
+          ctx.fillStyle = '#171a21';
+          ctx.fillRect(lx - 8, 34, 16, 4);
+          ctx.fillRect(lx - 8, 65, 16, 4);
+        }
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
+        for (let i = 0; i < 14; i++) {
+          const px = ((this.time * 38 + i * 97) % (this.width - 120)) + 60;
+          const py = ((this.time * 28 + i * 53) % (this.floorY - 20)) + 10;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(this.time * 1.4 + i);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (k === 'glacier') {
+        // Shimmering Aurora Borealis + hanging icicles under platforms + snowfall!
+        const aurora = ctx.createLinearGradient(120, 40, 980, 140);
+        aurora.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        aurora.addColorStop(0.35, 'rgba(34, 211, 238, 0.16)');
+        aurora.addColorStop(0.65, 'rgba(52, 211, 153, 0.18)');
+        aurora.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = aurora;
+        ctx.beginPath();
+        ctx.moveTo(80, 80 + Math.sin(this.time) * 14);
+        ctx.quadraticCurveTo(560, 20 + Math.cos(this.time * 0.8) * 18, 1040, 95);
+        ctx.lineTo(1040, 145);
+        ctx.quadraticCurveTo(560, 80, 80, 130);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hanging icicles under platforms
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.82)';
+        for (const p of this.platforms) {
+          for (let ix = p.x + 14; ix < p.x + p.w - 14; ix += 26) {
+            const len = 10 + ((ix * 7) % 12);
+            ctx.beginPath();
+            ctx.moveTo(ix - 4, p.y + p.h);
+            ctx.lineTo(ix + 4, p.y + p.h);
+            ctx.lineTo(ix, p.y + p.h + len);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        // Softly falling snowflakes
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (let i = 0; i < 20; i++) {
+          const sx = (i * 67 + Math.sin(this.time * 1.2 + i) * 18 + this.width) % this.width;
+          const sy = (this.time * 42 + i * 39) % this.floorY;
+          ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (k === 'volcano' || k === 'boss_caldera') {
+        // Animated bubbling lava + rising hot forge embers & jagged obsidian rocks!
+        for (let i = 0; i < 6; i++) {
+          const bx = 472 + i * 34;
+          const phase = (this.time * 1.8 + i * 0.9) % 1;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.78)';
+          ctx.beginPath();
+          ctx.arc(bx, this.floorY + 18 - phase * 10, 3 + Math.sin(phase * Math.PI) * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Rising glowing embers
+        for (let i = 0; i < 18; i++) {
+          const ex = (i * 63 + Math.sin(this.time * 2 + i) * 20) % this.width;
+          const ey = this.floorY - ((this.time * 65 + i * 41) % (this.floorY - 30));
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(249, 115, 22, 0.75)' : 'rgba(253, 224, 71, 0.7)';
+          ctx.fillRect(ex, ey, 3, 3);
+        }
+      } else if (k === 'foundry') {
+        // Rising forge sparks + black/yellow industrial hazard stripes at floor edge!
+        for (let i = 0; i < 16; i++) {
+          const ex = (i * 71 + Math.sin(this.time * 2.4 + i) * 14) % this.width;
+          const ey = this.floorY - ((this.time * 75 + i * 37) % 360);
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.72)';
+          ctx.fillRect(ex, ey, 2.5, 2.5);
+        }
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.55)';
+        for (let hx = this.leftWall + 8; hx < this.rightWall - 24; hx += 36) {
+          ctx.fillRect(hx, this.floorY + 14, 16, 4);
+        }
+      } else if (k === 'skyline') {
+        // Lit skyscraper windows & distant hover-traffic light streaks!
+        const towers = [[110, 210, 90], [230, 150, 75], [340, 250, 85], [470, 115, 110], [620, 180, 95], [750, 140, 80], [870, 220, 100]];
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        for (const [tx, ty, tw] of towers) {
+          for (let wy = ty + 14; wy < this.floorY - 24; wy += 22) {
+            for (let wx = tx + 10; wx < tx + tw - 14; wx += 18) {
+              if ((wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 8, 10);
+            }
+          }
+        }
+        // Moving hover-traffic streaks
+        for (let i = 0; i < 4; i++) {
+          const dir = i % 2 === 0 ? 1 : -1;
+          const lx = ((this.time * (95 + i * 25) * dir + i * 290) % this.width + this.width) % this.width;
+          const ly = 90 + i * 52;
+          ctx.fillStyle = dir > 0 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(230, 57, 70, 0.4)';
+          ctx.fillRect(lx, ly, 26, 2.5);
+        }
+      } else if (k === 'bridge') {
+        // Hazard drop-off stripes & rising canyon mist in Ring-Out pits!
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.72)';
+        ctx.fillRect(150, this.floorY, 14, 5);
+        ctx.fillRect(956, this.floorY, 14, 5);
+        for (const pit of this.pits) {
+          const mist = ctx.createLinearGradient(0, this.floorY, 0, this.height);
+          mist.addColorStop(0, 'rgba(255, 247, 237, 0)');
+          mist.addColorStop(1, 'rgba(217, 119, 6, 0.25)');
+          ctx.fillStyle = mist;
+          ctx.fillRect(pit.x, this.floorY, pit.w, this.height - this.floorY);
+        }
+      } else if (k === 'citadel' || k === 'boss_eclipse') {
+        // Floating arcane crystals / obsidian monolith shards
+        const color = k === 'citadel' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(129, 140, 248, 0.5)';
+        ctx.fillStyle = color;
+        for (let i = 0; i < 6; i++) {
+          const cx = 140 + i * 168;
+          const cy = 120 + (i % 2) * 55 + Math.sin(this.time * 2 + i) * 9;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 14);
+          ctx.lineTo(cx + 7, cy);
+          ctx.lineTo(cx, cy + 14);
+          ctx.lineTo(cx - 7, cy);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (k === 'boss_nexus' || k === 'hyper') {
+        // Interlocking golden corner gears / cyber energy nodes
+        for (const [gx, gy, dir] of [[160, 140, 1], [960, 140, -1]]) {
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(this.time * 0.7 * dir);
+          ctx.strokeStyle = 'rgba(234, 179, 8, 0.28)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < 8; i++) {
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = 'rgba(234, 179, 8, 0.26)';
+            ctx.fillRect(-4, -44, 8, 12);
+          }
+          ctx.restore();
         }
       }
 

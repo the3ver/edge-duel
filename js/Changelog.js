@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.6';
+  const CURRENT_VERSION = 'v3.7';
 
   const CHANGELOG = [
+    {
+      version: 'v3.7',
+      title: 'Dark-Obsidian Menü-Redesign, Map-Features (Mondkrater & mehr) & Kämpfer-Polish',
+      highlights: [
+        'Komplett neues Dark-Obsidian & Brushed-Metal Menü- und HUD-Design mit Carbon-Mikrotextur, leuchtendem EDGE-DUEL-Logo, glänzenden 3D-Balken & leuchtenden Action-Buttons',
+        'Passende Map-Umgebungen & Details auf allen 12 Arenen: 3D-Mondkrater & Mondstaub (Mond), Sakura-Blüten & Laternen (Dojo), Polarlichter, Eiszapfen & Schnee (Gletscher), blubbernde Lava & Funken (Vulkan/Schmiede), beleuchtete Skyline & Hover-Verkehr (Plattformen), Nebelschlucht (Brücke), schwebende Runenkristalle (Zitadelle) & rotierende Zahnräder (Zeit-Nexus)',
+        'Saubereres 2-Ton-Cel-Shading für alle Kämpfer & geschmeidige, zulaufende Energie-Schwerthiebe statt klobiger Bögen'
+      ]
+    },
     {
       version: 'v3.6',
       title: 'HD-Texturen (Arenen, Kämpfer & Menü) + Event/Controller-Fix',
