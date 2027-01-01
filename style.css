@@ -665,14 +665,14 @@ body::before {
 }
 
 .step-btn.done {
-  background: #fde8ea;
+  background: rgba(239, 68, 68, 0.18);
   border-color: var(--p1);
-  color: var(--p1-dark);
+  color: #fca5a5;
 }
 
 .step-btn.active {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fca5a5;
   color: #fff;
 }
 
@@ -1043,7 +1043,8 @@ body::before {
 }
 
 .version-pill:hover {
-  background: #e3dfd5;
+  background: #273247;
+  border-color: rgba(248, 250, 252, 0.45);
 }
 
 .update-dot {
@@ -1099,9 +1100,9 @@ body::before {
 .changelog-ver {
   font-size: 0.72rem;
   font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--ink);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--p1);
   color: #fff;
 }
 
@@ -1245,19 +1246,30 @@ body::before {
 }
 
 .shop-buy-btn {
-  border: 1.5px solid var(--ink);
-  background: var(--ink);
+  border: 1.5px solid #fca5a5;
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
   color: #fff;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 0.74rem;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.shop-buy-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 
 .shop-buy-btn:disabled {
-  opacity: 0.42;
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+  opacity: 0.88;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .shop-buy-btn.owned {
@@ -1326,7 +1338,7 @@ body::before {
 }
 
 .room-code-badge {
-  background: var(--ink);
+  background: var(--p2);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 900;
@@ -1406,9 +1418,9 @@ body::before {
 
 .touch-btn.pressed {
   transform: scale(0.93);
-  background: var(--ink);
+  background: #0f172a;
   color: #fff;
-  border-color: var(--ink);
+  border-color: var(--gold);
 }
 
 .touch-dir {
