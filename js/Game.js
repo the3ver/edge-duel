@@ -140,6 +140,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       });
       this.sound = new ns.SoundFX();
       this.particles = new ns.ParticleSystem();
+      this.events = ns.ArenaEventManager ? new ns.ArenaEventManager() : null;
       this.arena = new ns.Arena(canvas.width, canvas.height, 'dojo');
       this.controlPreset = 'numpad';
       this.gameMode = 'pvp'; // 'pvp' | 'ai' | 'story' | 'online'
@@ -634,6 +635,10 @@ window.EdgeDuel = window.EdgeDuel || {};
     startRound() {
       this.projectiles.length = 0;
       this.particles.clear();
+      if (this.events) this.events.reset();
+      this.arena.envGravityMult = 1;
+      this.arena.envFrictionMult = 1;
+      this.arena.envEnergyMult = 1;
       this.ai.reset();
       this.bossRageTriggered = false;
       this.applyShopEffects();
@@ -933,6 +938,13 @@ window.EdgeDuel = window.EdgeDuel || {};
       // Active fight
       this.timer = Math.max(0, this.timer - dt);
       const spawnProj = (proj) => this.projectiles.push(proj);
+
+      if (this.events) {
+        this.events.update(dt, this);
+        this.arena.envGravityMult = this.events.getGravityMult();
+        this.arena.envFrictionMult = this.events.getFrictionMult();
+        this.arena.envEnergyMult = this.events.getEnergyMult();
+      }
 
       this.p1.update(dt, this.input, this.p2, this.arena, this.particles, this.sound, spawnProj);
       if (this.gameMode === 'ai' || this.gameMode === 'story') {
@@ -1284,6 +1296,9 @@ window.EdgeDuel = window.EdgeDuel || {};
       ctx.translate(this.particles.shakeX, this.particles.shakeY);
 
       this.arena.render(ctx, [this.p1, this.p2]);
+      if (this.events && this.mode === 'fight') {
+        this.events.render(ctx, this.arena);
+      }
       this.particles.render(ctx);
 
       // Unique Weapon Projectiles

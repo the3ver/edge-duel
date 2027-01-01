@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.4';
+  const CURRENT_VERSION = 'v3.5';
 
   const CHANGELOG = [
+    {
+      version: 'v3.5',
+      title: 'Umwelt-Events, Buffs, Debuffs & Arena-Items!',
+      highlights: [
+        '5 dynamische Umwelt-Events während des Kampfes: 🌬️ Sturmwind, 🪐 Schwerelosigkeit, ⚡ Energiesturm (3x Energie), 🔥 Meteor-Schauer & ❄️ Eissturm',
+        '6 sammelbare Arena-Items mit Buffs & Debuffs: ❤️ +18 LP, ⚔️ Kraft (+35% Schaden), 💨 Tempo (+30% Speed & schneller Dash), 🛡️ Schild (-40% Schaden), ⚡ +45% Energie & ☠️ Fluch (Debuff für den Gegner: +30% Schaden & langsamer!)',
+        'Alle aktiven Buffs & Debuffs erscheinen als klare Symbole über den Kämpfern (im Menü unter ⚡ EVENTS jederzeit an-/ausschaltbar)'
+      ]
+    },
     {
       version: 'v3.4',
       title: 'Nintendo-Controller Live-Tester & DirectInput-Fix',

@@ -456,7 +456,8 @@ body {
 .mode-btn,
 .diff-btn,
 .weapon-btn,
-.char-btn {
+.char-btn,
+.events-btn {
   border: 1.5px solid var(--border);
   background: var(--bg);
   color: var(--ink);
@@ -473,7 +474,8 @@ body {
 .mode-btn:hover,
 .diff-btn:hover,
 .weapon-btn:hover,
-.char-btn:hover {
+.char-btn:hover,
+.events-btn:hover {
   border-color: var(--ink);
 }
 
@@ -482,7 +484,8 @@ body {
 .mode-btn.active,
 .diff-btn.active,
 .weapon-btn.active,
-.char-btn.active {
+.char-btn.active,
+.events-btn.active {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;

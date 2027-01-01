@@ -179,6 +179,10 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.bleedTimer = 0;
       this.bleedTickTimer = 0;
       this.freezeTimer = 0;
+      this.powerBuffTimer = 0;
+      this.speedBuffTimer = 0;
+      this.shieldBuffTimer = 0;
+      this.curseTimer = 0;
       this.levelDmgMult = this.levelDmgMult || 1;
       this.levelEnergyMult = this.levelEnergyMult || 1;
 
@@ -247,17 +251,20 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.guard = Math.min(this.maxGuard, this.guard + 24 * dt);
       }
 
-      // Passive slight energy trickle in active combat (boosted on Hyper-Arena, Character, Synergy & Level!)
+      // Passive slight energy trickle in active combat (boosted on Hyper-Arena, Character, Synergy, Level & Env!)
       if (this.state !== 'ko') {
         const charE = this.character ? this.character.energyMult : 1;
         const synE = this.synergy && this.synergy.energyMult ? this.synergy.energyMult : 1;
         const lvlE = this.levelEnergyMult || 1;
-        this.energy = Math.min(100, this.energy + 1.8 * (arena.energyMult || 1) * charE * synE * lvlE * dt);
+        const envE = arena.envEnergyMult || 1;
+        this.energy = Math.min(100, this.energy + 1.8 * (arena.energyMult || 1) * charE * synE * lvlE * envE * dt);
       }
 
-      if (this.freezeTimer > 0) {
-        this.freezeTimer = Math.max(0, this.freezeTimer - dt);
-      }
+      if (this.freezeTimer > 0) this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+      if (this.powerBuffTimer > 0) this.powerBuffTimer = Math.max(0, this.powerBuffTimer - dt);
+      if (this.speedBuffTimer > 0) this.speedBuffTimer = Math.max(0, this.speedBuffTimer - dt);
+      if (this.shieldBuffTimer > 0) this.shieldBuffTimer = Math.max(0, this.shieldBuffTimer - dt);
+      if (this.curseTimer > 0) this.curseTimer = Math.max(0, this.curseTimer - dt);
 
       // Katana Bleed DoT
       if (this.bleedTimer > 0 && this.state !== 'ko') {
@@ -409,8 +416,11 @@ window.EdgeDuel = window.EdgeDuel || {};
         const charSpd = this.character ? this.character.speedMult : 1;
         const synSpd = this.synergy && this.synergy.speedMult ? this.synergy.speedMult : 1;
         const freezeMult = this.freezeTimer > 0 ? 0.55 : 1;
-        const targetVx = dir * MOVE_SPEED * this.weapon.speedMult * charSpd * synSpd * freezeMult;
-        const accel = this.grounded ? 26 * (arena.friction || 1) : 14;
+        const speedBuff = this.speedBuffTimer > 0 ? 1.3 : 1;
+        const curseSlow = this.curseTimer > 0 ? 0.74 : 1;
+        const targetVx = dir * MOVE_SPEED * this.weapon.speedMult * charSpd * synSpd * freezeMult * speedBuff * curseSlow;
+        const effFriction = (arena.friction || 1) * (arena.envFrictionMult || 1);
+        const accel = this.grounded ? 26 * effFriction : 14;
         this.vx += (targetVx - this.vx) * Math.min(1, dt * accel);
 
         if (dir !== 0 && !this.grounded) {
@@ -469,8 +479,9 @@ window.EdgeDuel = window.EdgeDuel || {};
       const wMult = this.weapon ? this.weapon.dashCooldownMult : 1;
       const cMult = this.character ? this.character.dashCooldownMult : 1;
       const sMult = this.synergy && this.synergy.dashMult ? this.synergy.dashMult : 1;
+      const speedDash = this.speedBuffTimer > 0 ? 0.6 : 1;
       const invBonus = this.character ? this.character.dashInvulnBonus : 0;
-      this.dashCooldown = DASH_COOLDOWN * wMult * cMult * sMult;
+      this.dashCooldown = DASH_COOLDOWN * wMult * cMult * sMult * speedDash;
       this.invulnTimer = DASH_DURATION + 0.03 + invBonus;
       this.vx = dir * DASH_SPEED;
       this.vy = 0;
@@ -928,7 +939,7 @@ window.EdgeDuel = window.EdgeDuel || {};
       const prevY = this.y;
       const wasGrounded = this.grounded;
 
-      this.vy += GRAVITY * (arena.gravityMult || 1) * dt;
+      this.vy += GRAVITY * (arena.gravityMult || 1) * (arena.envGravityMult || 1) * dt;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
@@ -1098,6 +1109,9 @@ window.EdgeDuel = window.EdgeDuel || {};
         Math.abs(attacker.x - this.x) >= attacker.weapon.sweetspotDist;
 
       let dmgMult = attacker && attacker.levelDmgMult ? attacker.levelDmgMult : 1;
+      if (attacker && attacker.powerBuffTimer > 0) dmgMult *= 1.35;
+      if (this.shieldBuffTimer > 0) dmgMult *= 0.6;
+      if (this.curseTimer > 0) dmgMult *= 1.3;
       if (isCounter) dmgMult *= 1 + (attacker && attacker.character ? attacker.character.counterBonus : 0.25);
       if (isSweetspot) dmgMult *= 1.3;
 
@@ -1333,6 +1347,22 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.fillRect(this.x - 14, this.y + 6, 28, 3);
         ctx.fillStyle = this.color;
         ctx.fillRect(this.x - 14, this.y + 6, 28 * ready, 3);
+      }
+
+      // Active Buffs & Debuffs mini badges above fighter
+      const statusIcons = [];
+      if (this.powerBuffTimer > 0) statusIcons.push('⚔️');
+      if (this.speedBuffTimer > 0) statusIcons.push('💨');
+      if (this.shieldBuffTimer > 0) statusIcons.push('🛡️');
+      if (this.curseTimer > 0) statusIcons.push('☠️');
+      if (this.freezeTimer > 0) statusIcons.push('❄️');
+      if (this.bleedTimer > 0) statusIcons.push('🩸');
+      if (statusIcons.length > 0 && this.state !== 'ko') {
+        ctx.save();
+        ctx.font = '700 13px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(statusIcons.join(' '), this.x, this.y - this.h - 20);
+        ctx.restore();
       }
 
       // Combo badge

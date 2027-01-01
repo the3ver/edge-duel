@@ -1063,6 +1063,15 @@
     btn.addEventListener('pointercancel', (e) => releasePointer(e.pointerId));
   });
 
+  // Events & Items toggle
+  document.querySelectorAll('.events-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.events-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (game.events) game.events.enabled = btn.dataset.events === 'on';
+    });
+  });
+
   // Character Selector Listeners
   els.charButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
