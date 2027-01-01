@@ -376,6 +376,132 @@ window.EdgeDuel = window.EdgeDuel || {};
       return false;
     }
 
+    getMaterialType() {
+      const k = this.stageKey;
+      if (k === 'volcano' || k === 'boss_caldera') return 'volcanic';
+      if (k === 'glacier') return 'ice';
+      if (k === 'bridge') return 'wood';
+      if (k === 'skyline' || k === 'foundry') return 'metal';
+      if (k === 'moon') return 'lunar';
+      if (k === 'hyper' || k === 'boss_nexus') return 'circuit';
+      return 'stone';
+    }
+
+    getStageTextures(ctx) {
+      if (!this._texCache) this._texCache = {};
+      if (this._texCache[this.stageKey]) return this._texCache[this.stageKey];
+      if (typeof document === 'undefined' || !document.createElement) return null;
+
+      const t = this.theme;
+      const mat = this.getMaterialType();
+
+      // 1) Floor procedural tile (64x64)
+      const fc = document.createElement('canvas');
+      fc.width = 64;
+      fc.height = 64;
+      const fctx = fc.getContext('2d');
+      fctx.fillStyle = t.floor;
+      fctx.fillRect(0, 0, 64, 64);
+
+      if (mat === 'volcanic') {
+        fctx.strokeStyle = 'rgba(249, 115, 22, 0.32)';
+        fctx.lineWidth = 1.5;
+        fctx.beginPath();
+        fctx.moveTo(0, 18); fctx.lineTo(22, 26); fctx.lineTo(44, 14); fctx.lineTo(64, 24);
+        fctx.moveTo(22, 26); fctx.lineTo(30, 52); fctx.lineTo(64, 48);
+        fctx.stroke();
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        for (let i = 0; i < 18; i++) fctx.fillRect((i * 19) % 62, (i * 29) % 62, 2, 2);
+      } else if (mat === 'ice') {
+        fctx.strokeStyle = 'rgba(186, 230, 253, 0.24)';
+        fctx.lineWidth = 1.2;
+        fctx.beginPath();
+        fctx.moveTo(0, 64); fctx.lineTo(32, 0);
+        fctx.moveTo(32, 64); fctx.lineTo(64, 0);
+        fctx.moveTo(0, 28); fctx.lineTo(64, 44);
+        fctx.stroke();
+        fctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+        fctx.beginPath();
+        fctx.moveTo(8, 8); fctx.lineTo(24, 8); fctx.lineTo(14, 24); fctx.closePath();
+        fctx.fill();
+      } else if (mat === 'wood') {
+        fctx.strokeStyle = 'rgba(255, 240, 210, 0.11)';
+        fctx.lineWidth = 1;
+        for (let y = 8; y < 64; y += 16) {
+          fctx.beginPath(); fctx.moveTo(0, y); fctx.lineTo(64, y); fctx.stroke();
+        }
+        fctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        fctx.fillRect(0, 15, 64, 1.5);
+        fctx.fillRect(0, 31, 64, 1.5);
+        fctx.fillRect(0, 47, 64, 1.5);
+        fctx.fillStyle = 'rgba(217, 119, 6, 0.35)';
+        fctx.fillRect(10, 6, 3, 3); fctx.fillRect(46, 22, 3, 3); fctx.fillRect(22, 38, 3, 3);
+      } else if (mat === 'metal') {
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        for (let y = 0; y < 64; y += 4) fctx.fillRect(0, y, 64, 1);
+        fctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        fctx.strokeRect(0.5, 0.5, 63, 31);
+        fctx.strokeRect(0.5, 32.5, 63, 31);
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        for (const [rx, ry] of [[6, 6], [56, 6], [6, 38], [56, 38]]) {
+          fctx.beginPath(); fctx.arc(rx, ry, 1.6, 0, Math.PI * 2); fctx.fill();
+        }
+      } else if (mat === 'lunar') {
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        fctx.beginPath(); fctx.arc(18, 22, 7, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(48, 46, 9, 0, Math.PI * 2); fctx.fill();
+        fctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        fctx.beginPath(); fctx.arc(19, 23, 5, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(49, 47, 7, 0, Math.PI * 2); fctx.fill();
+      } else if (mat === 'circuit') {
+        fctx.strokeStyle = 'rgba(234, 179, 8, 0.22)';
+        fctx.lineWidth = 1.2;
+        fctx.beginPath();
+        fctx.moveTo(0, 16); fctx.lineTo(20, 16); fctx.lineTo(28, 24); fctx.lineTo(64, 24);
+        fctx.moveTo(12, 48); fctx.lineTo(38, 48); fctx.lineTo(46, 40); fctx.lineTo(64, 40);
+        fctx.stroke();
+        fctx.fillStyle = 'rgba(234, 179, 8, 0.45)';
+        fctx.beginPath(); fctx.arc(20, 16, 2.2, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(38, 48, 2.2, 0, Math.PI * 2); fctx.fill();
+      } else {
+        // Architectural stone blocks
+        fctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        fctx.lineWidth = 1;
+        fctx.strokeRect(0.5, 0.5, 31, 20);
+        fctx.strokeRect(32.5, 0.5, 31, 20);
+        fctx.strokeRect(-15.5, 21.5, 31, 20);
+        fctx.strokeRect(16.5, 21.5, 31, 20);
+        fctx.strokeRect(48.5, 21.5, 31, 20);
+        fctx.strokeRect(0.5, 42.5, 31, 21);
+        fctx.strokeRect(32.5, 42.5, 31, 21);
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        for (let i = 0; i < 20; i++) fctx.fillRect((i * 17) % 62, (i * 23) % 62, 2, 2);
+      }
+
+      // 2) Wall procedural tile (48x48)
+      const wc = document.createElement('canvas');
+      wc.width = 48;
+      wc.height = 48;
+      const wctx = wc.getContext('2d');
+      wctx.fillStyle = t.wall;
+      wctx.fillRect(0, 0, 48, 48);
+      wctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      wctx.fillRect(0, 0, 48, 1);
+      wctx.fillRect(0, 24, 48, 1);
+      wctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+      wctx.fillRect(0, 23, 48, 1);
+      wctx.fillRect(0, 47, 48, 1);
+      wctx.fillRect(23, 0, 1, 24);
+      wctx.fillRect(47, 24, 1, 24);
+
+      const pack = {
+        floor: ctx.createPattern(fc, 'repeat'),
+        wall: ctx.createPattern(wc, 'repeat')
+      };
+      this._texCache[this.stageKey] = pack;
+      return pack;
+    }
+
     renderBackground(ctx) {
       const cx = this.width / 2;
       const t = this.theme;
@@ -600,8 +726,17 @@ window.EdgeDuel = window.EdgeDuel || {};
 
     render(ctx, fighters) {
       const t = this.theme;
+      const tex = this.getStageTextures(ctx);
+
+      // Rich atmospheric background gradient + subtle studio vignette
       ctx.fillStyle = t.bg;
       ctx.fillRect(0, 0, this.width, this.height);
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, this.floorY);
+      skyGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+      skyGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      skyGrad.addColorStop(1, 'rgba(15, 23, 42, 0.12)');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, this.width, this.floorY);
 
       // Subtle architectural grid
       ctx.save();
@@ -622,11 +757,24 @@ window.EdgeDuel = window.EdgeDuel || {};
 
       this.renderBackground(ctx);
 
-      // Side boundary pillars (if stage has walls)
+      // Side boundary pillars with procedural masonry texture & ambient occlusion shadow
       if (this.leftWall > 0) {
-        ctx.fillStyle = t.wall;
+        ctx.fillStyle = tex && tex.wall ? tex.wall : t.wall;
         ctx.fillRect(0, 0, this.leftWall, this.height);
         ctx.fillRect(this.rightWall, 0, this.width - this.rightWall, this.height);
+
+        // Soft ambient occlusion cast inward from walls
+        const leftAO = ctx.createLinearGradient(this.leftWall, 0, this.leftWall + 22, 0);
+        leftAO.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
+        leftAO.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = leftAO;
+        ctx.fillRect(this.leftWall, 0, 22, this.floorY);
+
+        const rightAO = ctx.createLinearGradient(this.rightWall, 0, this.rightWall - 22, 0);
+        rightAO.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
+        rightAO.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = rightAO;
+        ctx.fillRect(this.rightWall - 22, 0, 22, this.floorY);
 
         ctx.strokeStyle = t.wallLine;
         ctx.lineWidth = 2;
@@ -638,47 +786,67 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.stroke();
       }
 
-      // Platforms (static or moving)
+      // Platforms (static or moving) with beveled metallic/stone texture
       for (const p of this.platforms) {
-        ctx.fillStyle = 'rgba(23, 26, 33, 0.09)';
-        ctx.fillRect(p.x + 6, p.y + 6, p.w, p.h);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.beginPath();
+        ctx.roundRect(p.x + 5, p.y + 7, p.w, p.h, 4);
+        ctx.fill();
 
-        ctx.fillStyle = t.floor;
+        ctx.fillStyle = tex && tex.floor ? tex.floor : t.floor;
         ctx.beginPath();
         ctx.roundRect(p.x, p.y, p.w, p.h, 4);
         ctx.fill();
 
-        ctx.fillStyle = p.moveX || p.moveY ? t.floorLine : t.bg;
-        ctx.fillRect(p.x + 12, p.y + 3, p.w - 24, 2.5);
+        // Top specular bevel highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(p.x + 4, p.y + 1, p.w - 8, 2);
+
+        // Accent inlay stripe
+        ctx.fillStyle = p.moveX || p.moveY ? t.floorLine : t.accent;
+        ctx.globalAlpha = p.moveX || p.moveY ? 0.95 : 0.65;
+        ctx.fillRect(p.x + 12, p.y + 4, p.w - 24, 2.5);
+        ctx.globalAlpha = 1;
+
+        // End rivets
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(p.x + 7, p.y + p.h * 0.55, 1.5, 0, Math.PI * 2);
+        ctx.arc(p.x + p.w - 7, p.y + p.h * 0.55, 1.5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Main floor segments (skipping pits)
-      ctx.fillStyle = t.floor;
-      if (this.pits.length === 0) {
-        ctx.fillRect(0, this.floorY, this.width, this.height - this.floorY);
+      // Main floor segments with procedural material texture + top specular lip
+      const drawFloorSeg = (sx, sw) => {
+        ctx.fillStyle = tex && tex.floor ? tex.floor : t.floor;
+        ctx.fillRect(sx, this.floorY, sw, this.height - this.floorY);
+        // Specular top bevel
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.fillRect(sx, this.floorY, sw, 2);
+        // Accent trim line
         ctx.fillStyle = t.floorLine;
-        ctx.fillRect(this.leftWall, this.floorY + 8, this.rightWall - this.leftWall, 3);
+        ctx.fillRect(sx + 4, this.floorY + 7, Math.max(0, sw - 8), 3);
+        // Lower depth gradient
+        const fg = ctx.createLinearGradient(0, this.floorY + 12, 0, this.height);
+        fg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        fg.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(sx, this.floorY + 12, sw, this.height - this.floorY - 12);
+      };
+
+      if (this.pits.length === 0) {
+        drawFloorSeg(0, this.width);
       } else {
         let cursor = 0;
         const sortedPits = this.pits.slice().sort((a, b) => a.x - b.x);
         for (const pit of sortedPits) {
-          if (pit.x > cursor) {
-            ctx.fillStyle = t.floor;
-            ctx.fillRect(cursor, this.floorY, pit.x - cursor, this.height - this.floorY);
-            ctx.fillStyle = t.floorLine;
-            ctx.fillRect(cursor + 4, this.floorY + 8, pit.x - cursor - 8, 3);
-          }
+          if (pit.x > cursor) drawFloorSeg(cursor, pit.x - cursor);
           cursor = pit.x + pit.w;
         }
-        if (cursor < this.width) {
-          ctx.fillStyle = t.floor;
-          ctx.fillRect(cursor, this.floorY, this.width - cursor, this.height - this.floorY);
-          ctx.fillStyle = t.floorLine;
-          ctx.fillRect(cursor + 4, this.floorY + 8, this.width - cursor - 8, 3);
-        }
+        if (cursor < this.width) drawFloorSeg(cursor, this.width - cursor);
       }
 
-      // Jump Pads (Sprungfelder)
+      // Jump Pads (Sprungfelder) with glowing energy core
       for (const j of this.jumpPads) {
         const lift = j.pulse * 6;
         ctx.fillStyle = t.floor;
@@ -686,12 +854,16 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.roundRect(j.x, j.y - lift, j.w, 10 + lift, 3);
         ctx.fill();
 
-        ctx.fillStyle = t.accent;
+        const padGlow = ctx.createLinearGradient(j.x, j.y - lift, j.x + j.w, j.y - lift);
+        padGlow.addColorStop(0, t.accent);
+        padGlow.addColorStop(0.5, '#ffffff');
+        padGlow.addColorStop(1, t.accent);
+        ctx.fillStyle = padGlow;
         ctx.fillRect(j.x + 6, j.y - lift, j.w - 12, 4);
 
-        // Upward chevron indicator
+        // Animated upward chevron indicator
         ctx.strokeStyle = t.accent;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         const mid = j.x + j.w / 2;
         const cy = j.y - 12 - lift - Math.sin(this.time * 6) * 2.5;
         ctx.beginPath();

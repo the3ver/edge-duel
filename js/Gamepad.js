@@ -204,17 +204,24 @@ window.EdgeDuel = window.EdgeDuel || {};
 
     getAxisDelta(pad, idx) {
       if (!pad.axes || idx >= pad.axes.length) return 0;
+      const val = pad.axes[idx] || 0;
+      // Primary stick axes always center at 0.0 (never lock a mid-tilt wakeup as resting!)
+      if (idx === 0 || idx === 1) return val;
+      if (pad.mapping === 'standard' && (idx === 2 || idx === 3)) return val;
+
       if (!this.baseAxes.has(pad.index)) {
-        // Record initial resting axis values (handles axes that rest at -1.0 or +1.0!)
+        // Only calibrate non-standard extra axes that rest at -1.0 or +1.0 (e.g. analog triggers)
         const snap = [];
         for (let i = 0; i < pad.axes.length; i++) {
           const v = pad.axes[i] || 0;
-          snap[i] = Math.abs(v) > 0.75 ? v : 0;
+          snap[i] = Math.abs(v) > 0.85 ? v : 0;
         }
         this.baseAxes.set(pad.index, snap);
       }
-      const base = this.baseAxes.get(pad.index)[idx] || 0;
-      return (pad.axes[idx] || 0) - base;
+      const snap = this.baseAxes.get(pad.index);
+      // Self-heal: if an axis ever returns to center (0.0), clear its resting offset
+      if (Math.abs(val) < 0.2 && snap[idx] !== 0) snap[idx] = 0;
+      return val - (snap[idx] || 0);
     }
 
     isBtnDown(pad, idx) {
@@ -223,8 +230,9 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     isRightStickTilted(pad) {
-      // Check standard (2,3) AND non-standard Windows DirectInput right stick axes (4,5)
-      for (const idx of [2, 3, 4, 5]) {
+      // Standard mapping uses axes 2 & 3; non-standard Windows DirectInput may map right stick to 4 & 5
+      const axesToCheck = pad.mapping === 'standard' ? [2, 3] : [2, 3, 4, 5];
+      for (const idx of axesToCheck) {
         if (pad.axes && idx < pad.axes.length && Math.abs(this.getAxisDelta(pad, idx)) > 0.45) {
           return true;
         }

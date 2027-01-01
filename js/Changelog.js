@@ -1,9 +1,19 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.5';
+  const CURRENT_VERSION = 'v3.6';
 
   const CHANGELOG = [
+    {
+      version: 'v3.6',
+      title: 'HD-Texturen (Arenen, Kämpfer & Menü) + Event/Controller-Fix',
+      highlights: [
+        'Prozedurale HD-Oberflächen-Texturen für alle 12 Arenen: Steinblöcke, gebürstetes Metall mit Nieten, Holzplanken, Eiskristalle, Vulkan-Basalt mit Lava-Rissen, Mondkrater & Cyber-Schaltkreise + atmosphärisches Licht & Wand-Schatten',
+        '3D-Cel-Shading für alle Kämpfer: metallischer Rüstungs-Glanz, Gürtel-Details, plastisch schattierte Helme, mehrschichtige Energie-Schwerthiebe & leuchtender Kraftfeld-Block-Schild',
+        'Neues edles Menü- & HUD-Design: feine Papier-/Stein-Mikrotextur, Frosted-Glass-Overlay, 3D-glänzende Lebens- & Energieleisten und taktile Buttons mit Lichtkante',
+        'Kritischen 5-Sekunden-Event-Crash (Arena.findSurfaceBelow) & Nintendo-Stick-Kalibrierung behoben'
+      ]
+    },
     {
       version: 'v3.5',
       title: 'Umwelt-Events, Buffs, Debuffs & Arena-Items!',

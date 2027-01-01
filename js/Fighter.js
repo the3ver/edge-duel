@@ -1219,16 +1219,18 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.stroke();
           ctx.restore();
         } else if (this.moveTime >= m.startup && this.moveTime <= m.startup + m.active && m.reach > 0) {
-          // Crisp geometric slash arc
+          // Layered glowing geometric slash arc (outer energy + bright hot core)
           const t = (this.moveTime - m.startup) / m.active;
           ctx.save();
-          ctx.globalAlpha = 1 - t * 0.45;
-          ctx.fillStyle = m.name === 'overdrive' ? '#eab308' : this.color;
-          ctx.beginPath();
           const cx = this.facing * 12;
           const cy = -this.h * 0.52;
           const outerR = m.reach;
           const innerR = m.reach * 0.42;
+          const slashColor = m.name === 'overdrive' ? '#eab308' : this.color;
+
+          ctx.globalAlpha = (1 - t * 0.45) * 0.88;
+          ctx.fillStyle = slashColor;
+          ctx.beginPath();
           if (this.facing > 0) {
             ctx.arc(cx, cy, outerR, -0.72, 0.55);
             ctx.arc(cx, cy, innerR, 0.55, -0.72, true);
@@ -1238,6 +1240,15 @@ window.EdgeDuel = window.EdgeDuel || {};
           }
           ctx.closePath();
           ctx.fill();
+
+          // White-hot blade edge highlight
+          ctx.globalAlpha = (1 - t * 0.5) * 0.75;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = m.heavy ? 4 : 2.5;
+          ctx.beginPath();
+          if (this.facing > 0) ctx.arc(cx, cy, outerR - 2, -0.68, 0.52);
+          else ctx.arc(cx, cy, outerR - 2, Math.PI - 0.52, Math.PI + 0.68);
+          ctx.stroke();
           ctx.restore();
         }
       }
@@ -1254,26 +1265,62 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.restore();
       }
 
-      // Legs (minimalist animated geometric struts)
+      // Legs (minimalist armored geometric struts with subtle boot highlight)
       const stride = this.state === 'run' ? Math.sin(performance.now() * 0.018) * 9 : 0;
       ctx.fillStyle = strokeColor;
       ctx.beginPath();
       ctx.roundRect(-12 + stride * 0.5, -18, 9, 18, 3);
       ctx.roundRect(3 - stride * 0.5, -18, 9, 18, 3);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(-10 + stride * 0.5, -15, 2.5, 11);
+      ctx.fillRect(5 - stride * 0.5, -15, 2.5, 11);
 
-      // Torso (clean chamfered rectangle)
-      ctx.fillStyle = bodyColor;
+      // Torso (3D cel-shaded armor plate with metallic rim sheen & belt detail)
+      const torsoTop = -this.h + 18;
+      const torsoH = this.h - 32;
+      if (this.flashTimer > 0) {
+        ctx.fillStyle = '#ffffff';
+      } else {
+        const torsoGrad = ctx.createLinearGradient(-this.w / 2, torsoTop, this.w / 2, torsoTop + torsoH);
+        torsoGrad.addColorStop(0, bodyColor);
+        torsoGrad.addColorStop(0.55, bodyColor);
+        torsoGrad.addColorStop(1, this.darkColor || bodyColor);
+        ctx.fillStyle = torsoGrad;
+      }
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(-this.w / 2, -this.h + 18, this.w, this.h - 32, 8);
+      ctx.roundRect(-this.w / 2, torsoTop, this.w, torsoH, 8);
       ctx.fill();
+
+      // Specular metallic armor sheen & waist belt band
+      if (this.flashTimer <= 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-this.w / 2, torsoTop, this.w, torsoH, 8);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(-this.w / 2 + 2, torsoTop + 2, this.w * 0.36, torsoH - 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fillRect(-this.w / 2, torsoTop + torsoH - 10, this.w, 6);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(-4, torsoTop + torsoH - 9, 8, 4);
+        ctx.restore();
+      }
       ctx.stroke();
 
-      // Head (crisp circle with directional visor)
+      // Head (3D shaded sphere with specular rim)
       const headY = -this.h + 10;
-      ctx.fillStyle = bodyColor;
+      if (this.flashTimer > 0) {
+        ctx.fillStyle = '#ffffff';
+      } else {
+        const headGrad = ctx.createRadialGradient(-4, headY - 5, 2, 0, headY, 14);
+        headGrad.addColorStop(0, '#ffffff');
+        headGrad.addColorStop(0.25, bodyColor);
+        headGrad.addColorStop(1, this.darkColor || bodyColor);
+        ctx.fillStyle = headGrad;
+      }
       ctx.beginPath();
       ctx.arc(0, headY, 13, 0, Math.PI * 2);
       ctx.fill();
@@ -1302,16 +1349,24 @@ window.EdgeDuel = window.EdgeDuel || {};
       ctx.arc(this.facing * (15 + punchExtend), -this.h * 0.48, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Block Shield Arc
+      // Block / Parry Force-Field Shield Arc
       if (this.state === 'block') {
         const isParry = this.parryTimer > 0;
-        ctx.strokeStyle = isParry ? '#eab308' : '#171a21';
-        ctx.lineWidth = isParry ? 5 : 3.5;
-        ctx.beginPath();
         const startA = this.facing > 0 ? -0.95 : Math.PI - 0.95;
         const endA = this.facing > 0 ? 0.95 : Math.PI + 0.95;
+        ctx.save();
+        ctx.strokeStyle = isParry ? 'rgba(234, 179, 8, 0.35)' : 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = isParry ? 12 : 9;
+        ctx.beginPath();
+        ctx.arc(this.facing * 8, -this.h * 0.5, 34, startA, endA);
+        ctx.stroke();
+
+        ctx.strokeStyle = isParry ? '#eab308' : '#171a21';
+        ctx.lineWidth = isParry ? 4.5 : 3.2;
+        ctx.beginPath();
         ctx.arc(this.facing * 8, -this.h * 0.5, 36, startA, endA);
         ctx.stroke();
+        ctx.restore();
       }
 
       // Stunned halo ring
