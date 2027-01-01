@@ -376,6 +376,151 @@ window.EdgeDuel = window.EdgeDuel || {};
       return false;
     }
 
+    getFloorY(x) {
+      const k = this.stageKey;
+      const base = this.floorY;
+
+      if (k === 'moon') {
+        // 3 real walkable, enterable 3D Moon Craters carved into the lunar surface!
+        let offset = 0;
+        const craters = [
+          [240, 74, 24],
+          [560, 92, 28],
+          [880, 74, 24]
+        ];
+        for (const [cx, r, depth] of craters) {
+          const d = Math.abs(x - cx);
+          if (d < r) {
+            // Smooth concave crater bowl
+            const t = d / r;
+            offset += depth * (1 - t * t);
+          } else if (d < r + 24) {
+            // Subtle raised crater rim
+            const rt = (d - r) / 24;
+            offset -= 5 * Math.sin(rt * Math.PI);
+          }
+        }
+        return base + offset;
+      }
+
+      if (k === 'boss_eclipse') {
+        // 2 deep walkable Obsidian Moon Craters
+        let offset = 0;
+        for (const [cx, r, depth] of [[310, 82, 25], [810, 82, 25]]) {
+          const d = Math.abs(x - cx);
+          if (d < r) {
+            const t = d / r;
+            offset += depth * (1 - t * t);
+          } else if (d < r + 20) {
+            offset -= 4 * Math.sin(((d - r) / 20) * Math.PI);
+          }
+        }
+        return base + offset;
+      }
+
+      if (k === 'dojo') {
+        // Raised traditional wooden shrine step in the center of the Dojo
+        const d = Math.abs(x - this.width / 2);
+        if (d < 130) return base - 14;
+        if (d < 165) return base - 14 * (1 - (d - 130) / 35);
+        return base;
+      }
+
+      if (k === 'bridge') {
+        // Gently arched suspension bridge deck
+        const norm = (x - this.width / 2) / 420;
+        if (Math.abs(norm) < 1) return base - 16 * (1 - norm * norm);
+        return base;
+      }
+
+      if (k === 'glacier') {
+        // Smooth sculpted glacial ice hills & dips
+        return base + Math.sin((x - 120) * 0.011) * 11;
+      }
+
+      if (k === 'volcano' || k === 'boss_caldera') {
+        // Sloped basalt ridges rising toward the outer edges away from the lava pit
+        const distCenter = Math.abs(x - this.width / 2);
+        if (distCenter > 130) {
+          const rise = Math.min(18, (distCenter - 130) * 0.055);
+          return base - rise;
+        }
+        return base;
+      }
+
+      if (k === 'boss_nexus') {
+        // Stepped golden temporal temple pedestal in center
+        const d = Math.abs(x - this.width / 2);
+        if (d < 105) return base - 18;
+        if (d < 130) return base - 9;
+        if (d < 155) return base - 9 * (1 - (d - 130) / 25);
+        return base;
+      }
+
+      return base;
+    }
+
+    applyStageMechanics(dt, fighter, particles) {
+      if (!fighter || fighter.state === 'ko') return;
+      const k = this.stageKey;
+
+      if (k === 'skyline') {
+        // 2 constant Updraft Wind Vents on left & right!
+        const inVent = (fighter.x > 110 && fighter.x < 195) || (fighter.x > 925 && fighter.x < 1010);
+        if (inVent && fighter.y > 140) {
+          fighter.vy -= (fighter.grounded ? 0 : 940) * dt;
+          if (Math.random() < dt * 10) {
+            particles.spawnDust(fighter.x, fighter.y - 10, 1, 90);
+          }
+        }
+      } else if (k === 'foundry') {
+        // Central glowing Forge Grate charges bonus energy!
+        if (fighter.grounded && fighter.x > 460 && fighter.x < 660) {
+          fighter.energy = Math.min(100, fighter.energy + 9 * dt);
+          if (Math.random() < dt * 8) {
+            particles.spawnHitSparks(fighter.x, fighter.y - 4, '#f97316', 1, 0, 140);
+          }
+        }
+      } else if (k === 'citadel') {
+        // 2 Arcane Speed Runes inlaid in the floor
+        const onRune = fighter.grounded && ((fighter.x > 185 && fighter.x < 265) || (fighter.x > 855 && fighter.x < 935));
+        if (onRune) {
+          fighter.speedBuffTimer = Math.max(fighter.speedBuffTimer || 0, 0.45);
+          if (Math.random() < dt * 8) {
+            particles.spawnHitSparks(fighter.x, fighter.y - 4, '#a855f7', 1, 0, 130);
+          }
+        }
+      } else if (k === 'hyper') {
+        // Cyber Energy Strips boost dash recovery & emit gold sparks when running
+        const onStrip = fighter.grounded && ((fighter.x > 220 && fighter.x < 420) || (fighter.x > 700 && fighter.x < 900));
+        if (onStrip) {
+          if (fighter.dashCooldown > 0) fighter.dashCooldown = Math.max(0, fighter.dashCooldown - dt * 0.6);
+          if (Math.abs(fighter.vx) > 80 && Math.random() < dt * 10) {
+            particles.spawnHitSparks(fighter.x, fighter.y - 3, '#facc15', 1, -Math.sign(fighter.vx), 160);
+          }
+        }
+      } else if (k === 'boss_nexus') {
+        // 2 Golden Time-Rift Zones accelerate energy charge
+        const inRift = fighter.grounded && ((fighter.x > 170 && fighter.x < 270) || (fighter.x > 850 && fighter.x < 950));
+        if (inRift) {
+          fighter.energy = Math.min(100, fighter.energy + 11 * dt);
+          if (Math.random() < dt * 8) {
+            particles.spawnHitSparks(fighter.x, fighter.y - 6, '#facc15', 1, 0, 130);
+          }
+        }
+      } else if (k === 'glacier') {
+        // Frost sparkle particles when sliding on ice
+        if (fighter.grounded && Math.abs(fighter.vx) > 120 && Math.random() < dt * 12) {
+          particles.spawnHitSparks(fighter.x, fighter.y - 2, '#38bdf8', 1, -Math.sign(fighter.vx), 120);
+        }
+      } else if (k === 'moon' || k === 'boss_eclipse') {
+        // Moon dust puffs when moving inside craters
+        if (fighter.grounded && Math.abs(fighter.vx) > 80 && Math.random() < dt * 9) {
+          particles.spawnDust(fighter.x, fighter.y, 1, 95);
+        }
+      }
+    }
+
     getMaterialType() {
       const k = this.stageKey;
       if (k === 'volcano' || k === 'boss_caldera') return 'volcanic';
@@ -829,22 +974,54 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.fill();
       }
 
-      // Main floor segments with procedural material texture + top specular lip
+      // Main floor segments traced along exact walkable terrain heightmap (getFloorY)!
       const drawFloorSeg = (sx, sw) => {
+        const endX = sx + sw;
+        const step = 8;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(sx, this.height);
+        for (let x = sx; x <= endX; x += step) {
+          ctx.lineTo(x, this.getFloorY(x));
+        }
+        ctx.lineTo(endX, this.getFloorY(endX));
+        ctx.lineTo(endX, this.height);
+        ctx.closePath();
+
         ctx.fillStyle = tex && tex.floor ? tex.floor : t.floor;
-        ctx.fillRect(sx, this.floorY, sw, this.height - this.floorY);
-        // Specular top bevel
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-        ctx.fillRect(sx, this.floorY, sw, 2);
-        // Accent trim line
-        ctx.fillStyle = t.floorLine;
-        ctx.fillRect(sx + 4, this.floorY + 7, Math.max(0, sw - 8), 3);
-        // Lower depth gradient
-        const fg = ctx.createLinearGradient(0, this.floorY + 12, 0, this.height);
+        ctx.fill();
+
+        // Depth shadow gradient inside floor body
+        const fg = ctx.createLinearGradient(0, this.floorY, 0, this.height);
         fg.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        fg.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
+        fg.addColorStop(1, 'rgba(0, 0, 0, 0.36)');
         ctx.fillStyle = fg;
-        ctx.fillRect(sx, this.floorY + 12, sw, this.height - this.floorY - 12);
+        ctx.fill();
+        ctx.restore();
+
+        // Specular top terrain lip along exact contour
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = sx; x <= endX; x += step) {
+          const fy = this.getFloorY(x);
+          if (x === sx) ctx.moveTo(x, fy);
+          else ctx.lineTo(x, fy);
+        }
+        ctx.lineTo(endX, this.getFloorY(endX));
+        ctx.stroke();
+
+        // Colored accent trim following the exact terrain contour
+        ctx.strokeStyle = t.floorLine;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = sx + 4; x <= endX - 4; x += step) {
+          const fy = this.getFloorY(x) + 7;
+          if (x === sx + 4) ctx.moveTo(x, fy);
+          else ctx.lineTo(x, fy);
+        }
+        ctx.stroke();
       };
 
       if (this.pits.length === 0) {
@@ -909,42 +1086,39 @@ window.EdgeDuel = window.EdgeDuel || {};
       ctx.save();
 
       if (k === 'moon') {
-        // Sculpted 3D Moon Craters along the lunar surface + boulders + floating moon dust!
+        // Real walkable 3D Moon Craters (shaded inner depth + sunlit crater rim + boulders + floating moon dust!)
         const craters = [
-          [165, 36, 9], [340, 48, 12], [560, 42, 10], [775, 52, 13], [955, 34, 9]
+          [240, 74, 24],
+          [560, 92, 28],
+          [880, 74, 24]
         ];
-        for (const [cx, rx, ry] of craters) {
-          // Sunlit crater rim
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.32)';
+        for (const [cx, r, depth] of craters) {
+          // Dark depth shading inside the walkable crater bowl
+          const cg = ctx.createLinearGradient(cx, this.floorY, cx, this.floorY + depth + 6);
+          cg.addColorStop(0, 'rgba(2, 6, 23, 0.12)');
+          cg.addColorStop(1, 'rgba(2, 6, 23, 0.55)');
+          ctx.fillStyle = cg;
           ctx.beginPath();
-          ctx.ellipse(cx, this.floorY + 2, rx + 5, ry + 2.5, 0, Math.PI, Math.PI * 2);
+          ctx.moveTo(cx - r, this.floorY);
+          ctx.quadraticCurveTo(cx, this.floorY + depth * 1.9, cx + r, this.floorY);
+          ctx.closePath();
           ctx.fill();
-          // Deep shaded crater bowl
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.ellipse(cx, this.floorY + 5, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Inner crescent rim highlight
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.ellipse(cx, this.floorY + 5, rx - 2, ry - 1.5, 0, 0.2, Math.PI - 0.2);
-          ctx.stroke();
         }
-        // Small lunar boulders on surface
+        // Small lunar boulders outside craters
         ctx.fillStyle = '#475569';
-        for (const [bx, bw, bh] of [[105, 16, 8], [450, 12, 6], [665, 18, 9], [1020, 14, 7]]) {
+        for (const [bx, bw, bh] of [[105, 16, 8], [395, 14, 7], [715, 18, 9], [1015, 15, 8]]) {
+          const by = this.getFloorY(bx + bw / 2);
           ctx.beginPath();
-          ctx.moveTo(bx, this.floorY);
-          ctx.lineTo(bx + bw * 0.25, this.floorY - bh);
-          ctx.lineTo(bx + bw * 0.8, this.floorY - bh * 0.85);
-          ctx.lineTo(bx + bw, this.floorY);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + bw * 0.25, by - bh);
+          ctx.lineTo(bx + bw * 0.8, by - bh * 0.85);
+          ctx.lineTo(bx + bw, by);
           ctx.closePath();
           ctx.fill();
         }
         // Floating low-gravity moon dust motes
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
-        for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+        for (let i = 0; i < 22; i++) {
           const mx = (i * 79 + Math.sin(this.time * 0.7 + i) * 24) % this.width;
           const my = this.floorY - 12 - ((this.time * 18 + i * 37) % 340);
           ctx.fillRect(mx, my, 2.5, 2.5);
@@ -1029,18 +1203,40 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.fillRect(ex, ey, 3, 3);
         }
       } else if (k === 'foundry') {
-        // Rising forge sparks + black/yellow industrial hazard stripes at floor edge!
-        for (let i = 0; i < 16; i++) {
+        // Glowing central Forge Grate (charges +2x Energy!) + rising forge sparks + hazard stripes
+        const grateGlow = 0.28 + Math.sin(this.time * 5) * 0.12;
+        ctx.fillStyle = `rgba(249, 115, 22, ${grateGlow})`;
+        ctx.fillRect(460, this.floorY - 4, 200, 10);
+        for (let gx = 468; gx < 656; gx += 18) {
+          ctx.fillStyle = '#171a21';
+          ctx.fillRect(gx, this.floorY - 2, 6, 8);
+        }
+        for (let i = 0; i < 20; i++) {
           const ex = (i * 71 + Math.sin(this.time * 2.4 + i) * 14) % this.width;
           const ey = this.floorY - ((this.time * 75 + i * 37) % 360);
-          ctx.fillStyle = 'rgba(251, 146, 60, 0.72)';
-          ctx.fillRect(ex, ey, 2.5, 2.5);
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.78)';
+          ctx.fillRect(ex, ey, 2.8, 2.8);
         }
         ctx.fillStyle = 'rgba(234, 179, 8, 0.55)';
         for (let hx = this.leftWall + 8; hx < this.rightWall - 24; hx += 36) {
           ctx.fillRect(hx, this.floorY + 14, 16, 4);
         }
       } else if (k === 'skyline') {
+        // 2 Updraft Wind Vents on left & right (visible air columns + grates!)
+        for (const vx of [110, 925]) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.fillRect(vx, this.floorY - 3, 85, 6);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 5; i++) {
+            const wx = vx + 10 + i * 16;
+            const wy = this.floorY - 12 - ((this.time * 165 + i * 48) % 210);
+            ctx.beginPath();
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx, wy - 26);
+            ctx.stroke();
+          }
+        }
         // Lit skyscraper windows & distant hover-traffic light streaks!
         const towers = [[110, 210, 90], [230, 150, 75], [340, 250, 85], [470, 115, 110], [620, 180, 95], [750, 140, 80], [870, 220, 100]];
         ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
@@ -1072,6 +1268,19 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.fillRect(pit.x, this.floorY, pit.w, this.height - this.floorY);
         }
       } else if (k === 'citadel' || k === 'boss_eclipse') {
+        // Glowing Speed Runes on Citadel floor!
+        if (k === 'citadel') {
+          for (const rx of [225, 895]) {
+            const pulse = 0.35 + Math.sin(this.time * 4.5) * 0.18;
+            ctx.fillStyle = `rgba(168, 85, 247, ${pulse})`;
+            ctx.beginPath();
+            ctx.ellipse(rx, this.floorY, 38, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
         // Floating arcane crystals / obsidian monolith shards
         const color = k === 'citadel' ? 'rgba(168, 85, 247, 0.45)' : 'rgba(129, 140, 248, 0.5)';
         ctx.fillStyle = color;
@@ -1087,6 +1296,13 @@ window.EdgeDuel = window.EdgeDuel || {};
           ctx.fill();
         }
       } else if (k === 'boss_nexus' || k === 'hyper') {
+        // Glowing Energy/Time-Rift Zones on floor
+        const zones = k === 'hyper' ? [[220, 200], [700, 200]] : [[170, 100], [850, 100]];
+        for (const [zx, zw] of zones) {
+          const pulse = 0.25 + Math.sin(this.time * 5) * 0.12;
+          ctx.fillStyle = `rgba(250, 204, 21, ${pulse})`;
+          ctx.fillRect(zx, this.floorY - 3, zw, 6);
+        }
         // Interlocking golden corner gears / cyber energy nodes
         for (const [gx, gy, dir] of [[160, 140, 1], [960, 140, -1]]) {
           ctx.save();
@@ -1108,7 +1324,7 @@ window.EdgeDuel = window.EdgeDuel || {};
     }
 
     findSurfaceBelow(x, y) {
-      let best = this.isOverPit(x) ? null : this.floorY;
+      let best = this.isOverPit(x) ? null : this.getFloorY(x);
       for (const p of this.platforms) {
         if (x >= p.x - 10 && x <= p.x + p.w + 10 && y <= p.y + 6 && (best === null || p.y < best)) {
           best = p.y;

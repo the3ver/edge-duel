@@ -642,8 +642,8 @@ window.EdgeDuel = window.EdgeDuel || {};
       this.ai.reset();
       this.bossRageTriggered = false;
       this.applyShopEffects();
-      this.p1.reset(310, this.arena.floorY, 1);
-      this.p2.reset(810, this.arena.floorY, -1);
+      this.p1.reset(310, this.arena.getFloorY ? this.arena.getFloorY(310) : this.arena.floorY, 1);
+      this.p2.reset(810, this.arena.getFloorY ? this.arena.getFloorY(810) : this.arena.floorY, -1);
       const useSoloUpgrades = this.gameMode === 'ai' || this.gameMode === 'story';
       if (useSoloUpgrades && this.shop.hasUpgrade('startEnergy')) {
         this.p1.energy = 25;

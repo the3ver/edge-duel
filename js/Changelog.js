@@ -1,9 +1,17 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.7';
+  const CURRENT_VERSION = 'v3.8';
 
   const CHANGELOG = [
+    {
+      version: 'v3.8',
+      title: 'Betretbare Mondkrater, echtes Map-Terrain & konstante Arena-Mechaniken!',
+      highlights: [
+        'Echtes Höhen-Terrain (getFloorY) auf den Maps: Auf dem Mond & Mondfinsternis laufen und springen Kämpfer jetzt wirklich IN die 3D-Mondkrater hinein und wieder heraus!',
+        'Jede Arena hat konstante, spielbare Besonderheiten & Partikel: Erhöhtes Holz-Podest + Sakura-Blüten (Dojo), 2 Aufwind-Schächte (Plattformen), gewölbte Brücke + Nebelschlucht (Brücke), glühendes Energie-Schmiedegitter (Schmiede), Eishügel + Eispartikel (Gletscher), 2 Tempo-Runen (Zitadelle), Basalt-Hänge + Lava (Vulkan), Cyber-Boost-Streifen (Hyper) & Zeit-Rifts + Tempelstufen (Zeit-Nexus)'
+      ]
+    },
     {
       version: 'v3.7',
       title: 'Dark-Obsidian Menü-Redesign, Map-Features (Mondkrater & mehr) & Kämpfer-Polish',

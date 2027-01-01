@@ -964,12 +964,22 @@ window.EdgeDuel = window.EdgeDuel || {};
         }
       }
 
-      // Main floor (only where there is no Ring-Out pit)
-      if (!arena.isOverPit(this.x) && prevY <= arena.floorY + 12 && this.y >= arena.floorY) {
-        this.y = arena.floorY;
-        this.vy = 0;
-        this.grounded = true;
-        this.jumpsLeft = this.weapon ? this.weapon.maxJumps : 2;
+      // Main floor (follows walkable craters, hills, shrine steps & curved bridges!)
+      const localFloorY = arena.getFloorY ? arena.getFloorY(this.x) : arena.floorY;
+      if (!arena.isOverPit(this.x)) {
+        const snapDown = wasGrounded && this.vy >= 0 ? 18 : 12;
+        const snapUp = wasGrounded && this.vy >= 0 ? 14 : 0;
+        if (prevY <= localFloorY + snapDown && this.y >= localFloorY - snapUp) {
+          this.y = localFloorY;
+          this.vy = 0;
+          this.grounded = true;
+          this.jumpsLeft = this.weapon ? this.weapon.maxJumps : 2;
+        }
+      }
+
+      // Constant stage-specific interactive mechanics (wind vents, forge grates, arcane runes, dust, frost!)
+      if (arena.applyStageMechanics) {
+        arena.applyStageMechanics(dt, this, particles);
       }
 
       // Jump Pads (Sprungfelder)
