@@ -1,9 +1,18 @@
 window.EdgeDuel = window.EdgeDuel || {};
 
 (function (ns) {
-  const CURRENT_VERSION = 'v3.8';
+  const CURRENT_VERSION = 'v3.9';
 
   const CHANGELOG = [
+    {
+      version: 'v3.9',
+      title: 'Komplettes Charakter-Redesign: Artikuliert, Helme, Umhänge & Kampf-Posen!',
+      highlights: [
+        'Alle Kämpfer komplett neu gezeichnet: Athletischer V-Torso mit Brustpanzer, leuchtendem Energie-Kern, Schulterpanzern, Gürtel, animierten Knie-/Bein-Gelenken, Schienbeinschonern, Kampfstiefeln & beweglichen Armen mit Panzerhandschuhen',
+        'Einzigartige Krieger-Designs für jeden Charakter: KARMESIN (Samurai-Kabuto-Helm + wehender Kampfschal), PHANTOM (Cyber-Ninja-Kapuze + Schattenbänder), TITAN (Ritter-Vollhelm + schwere Schultern), VOLT (Speedster-Helm + goldene Blitz-Finnen) & BLUTMOND (gehörnte Vampir-Krone + zerfetzter Umhang)',
+        'Dynamische Atem-, Lauf-, Sprung- & Block-Haltung + goldene Boss-Aura-Krone für Story-Bosse!'
+      ]
+    },
     {
       version: 'v3.8',
       title: 'Betretbare Mondkrater, echtes Map-Terrain & konstante Arena-Mechaniken!',

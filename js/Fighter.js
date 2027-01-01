@@ -1279,74 +1279,156 @@ window.EdgeDuel = window.EdgeDuel || {};
         ctx.restore();
       }
 
-      // Legs (clean minimalist geometric struts)
-      const stride = this.state === 'run' ? Math.sin(performance.now() * 0.018) * 9 : 0;
-      ctx.fillStyle = strokeColor;
-      ctx.beginPath();
-      ctx.roundRect(-12 + stride * 0.5, -18, 9, 18, 3);
-      ctx.roundRect(3 - stride * 0.5, -18, 9, 18, 3);
-      ctx.fill();
+      const now = performance.now() * 0.001;
+      const f = this.facing;
+      const breath = this.state === 'ko' ? 0 : Math.sin(now * 4.5 + (this.id === 'p1' ? 0 : 1.7)) * 1.6;
+      const crouchY = this.state === 'block' ? 6 : 0;
+      const runPhase = this.state === 'run' ? Math.sin(now * 17) : 0;
+      const isAir = !this.grounded;
+      const torsoTop = -this.h + 21 + crouchY + breath;
+      const torsoBot = -24 + crouchY + breath * 0.4;
+      const hipY = torsoBot;
+      const headY = torsoTop - 10;
 
-      // Torso (clean cel-shaded 2-tone silhouette with subtle top rim-light)
-      const torsoTop = -this.h + 18;
-      const torsoH = this.h - 32;
+      // 1) Flowing Cape / Battle Scarf / Aero-Fins behind warrior
+      if (ns.renderCharacterBack) {
+        ns.renderCharacterBack(ctx, this, now, torsoTop);
+      }
+
+      // 2) Articulated Warrior Legs (thighs, knees, armored shin guards & combat boots)
+      const drawLeg = (hipX, footX, kneeX, kneeY, footY, isFront) => {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 7.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
+        ctx.lineTo(kneeX, kneeY);
+        ctx.lineTo(footX, footY - 3);
+        ctx.stroke();
+
+        // Colored armored shin guard on calf
+        ctx.strokeStyle = isFront ? bodyColor : (this.darkColor || bodyColor);
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(kneeX, kneeY + 1);
+        ctx.lineTo(footX, footY - 4);
+        ctx.stroke();
+
+        // Angled combat boot
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(footX - (f > 0 ? 4 : 9), footY - 6, 13, 6, 2);
+        ctx.fill();
+      };
+
+      if (isAir) {
+        // Dynamic aerial tuck pose
+        drawLeg(-f * 5, -f * 13, -f * 10, hipY + 10, -4, false);
+        drawLeg(f * 5, f * 9, f * 14, hipY + 6, -9, true);
+      } else {
+        // Energetic martial-arts stance & sprint stride
+        const backFootX = -f * 11 - runPhase * 12;
+        const frontFootX = f * 11 + runPhase * 12;
+        const backLift = Math.max(0, -runPhase * f * 7);
+        const frontLift = Math.max(0, runPhase * f * 7);
+        drawLeg(-f * 5, backFootX, (backFootX - f * 3) * 0.5 + f * 3, hipY + 12 - backLift * 0.5, -backLift, false);
+        drawLeg(f * 5, frontFootX, (frontFootX + f * 5) * 0.5 + f * 3, hipY + 11 - frontLift * 0.5, -frontLift, true);
+      }
+
+      // 3) Back Arm (balances stance / raises for block)
+      const backHandX = this.state === 'block' ? f * 14 : -f * 16 - runPhase * 6;
+      const backHandY = this.state === 'block' ? torsoTop + 8 : torsoTop + 17;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-f * 9, torsoTop + 6);
+      ctx.lineTo((backHandX - f * 10) * 0.5, torsoTop + 15);
+      ctx.lineTo(backHandX, backHandY);
+      ctx.stroke();
+
+      // 4) Sculpted Athletic V-Shaped Armored Torso
+      const shW = this.character && this.character.visorStyle === 'titan' ? 19 : 16;
+      const waistW = this.character && this.character.visorStyle === 'titan' ? 13 : 10;
       if (this.flashTimer > 0) {
         ctx.fillStyle = '#ffffff';
       } else {
-        const torsoGrad = ctx.createLinearGradient(0, torsoTop, 0, torsoTop + torsoH);
+        const torsoGrad = ctx.createLinearGradient(0, torsoTop, 0, torsoBot);
         torsoGrad.addColorStop(0, bodyColor);
-        torsoGrad.addColorStop(0.68, bodyColor);
+        torsoGrad.addColorStop(0.62, bodyColor);
         torsoGrad.addColorStop(1, this.darkColor || bodyColor);
         ctx.fillStyle = torsoGrad;
       }
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.roundRect(-this.w / 2, torsoTop, this.w, torsoH, 8);
+      ctx.moveTo(-shW, torsoTop + 3);
+      ctx.quadraticCurveTo(0, torsoTop - 1, shW, torsoTop + 3);
+      ctx.lineTo(waistW, torsoBot);
+      ctx.lineTo(-waistW, torsoBot);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Subtle shoulder rim highlight + dark waist trim (no blocky stripes!)
+      // Chestplate core emblem & armored belt
       if (this.flashTimer <= 0) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.lineWidth = 1.5;
+        // Dark armored chest V-trim
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
         ctx.beginPath();
-        ctx.moveTo(-this.w / 2 + 7, torsoTop + 2.5);
-        ctx.lineTo(this.w / 2 - 7, torsoTop + 2.5);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-        ctx.fillRect(-this.w / 2 + 2, torsoTop + torsoH - 8, this.w - 4, 4);
-      }
-
-      // Head (clean vertical 2-tone cel shading, no harsh white dot!)
-      const headY = -this.h + 10;
-      if (this.flashTimer > 0) {
-        ctx.fillStyle = '#ffffff';
-      } else {
-        const headGrad = ctx.createLinearGradient(0, headY - 13, 0, headY + 13);
-        headGrad.addColorStop(0, bodyColor);
-        headGrad.addColorStop(0.75, bodyColor);
-        headGrad.addColorStop(1, this.darkColor || bodyColor);
-        ctx.fillStyle = headGrad;
-      }
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, headY, 13, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Character-specific Visor & Silhouette Details
-      if (ns.renderCharacterDetails) {
-        ns.renderCharacterDetails(ctx, this, headY);
-      } else {
-        ctx.fillStyle = '#f7f5f0';
-        ctx.beginPath();
-        ctx.roundRect(this.facing > 0 ? 2 : -11, headY - 4, 9, 5, 2);
+        ctx.moveTo(-shW + 4, torsoTop + 6);
+        ctx.lineTo(0, torsoTop + 17);
+        ctx.lineTo(shW - 4, torsoTop + 6);
+        ctx.lineTo(shW - 7, torsoTop + 12);
+        ctx.lineTo(0, torsoTop + 21);
+        ctx.lineTo(-shW + 7, torsoTop + 12);
+        ctx.closePath();
         ctx.fill();
+
+        // Glowing chest energy diamond core
+        ctx.fillStyle = this.energy >= 50 ? '#facc15' : '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(0, torsoTop + 7);
+        ctx.lineTo(3.5, torsoTop + 11.5);
+        ctx.lineTo(0, torsoTop + 16);
+        ctx.lineTo(-3.5, torsoTop + 11.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tactical waist belt + buckle
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-waistW - 1, torsoBot - 5, (waistW + 1) * 2, 5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-3.5, torsoBot - 4.5, 7, 4);
       }
 
-      // Geometric Weapon & Hand
+      // Armored Shoulder Pauldrons (wider & heavier on Titan!)
+      const pauldronR = this.character && this.character.visorStyle === 'titan' ? 8.5 : 6.2;
+      ctx.fillStyle = this.flashTimer > 0 ? '#ffffff' : (this.darkColor || bodyColor);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      for (const sx of [-shW + 2, shW - 2]) {
+        ctx.beginPath();
+        ctx.arc(sx, torsoTop + 5, pauldronR, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 5) Sculpted Character Helmet / Head
+      if (ns.renderCharacterDetails) {
+        ns.renderCharacterDetails(ctx, this, headY, now);
+      } else {
+        ctx.fillStyle = bodyColor;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, headY, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 6) Weapon & Articulated Front Arm + Armored Gauntlet
       if (ns.renderWeapon) {
         ns.renderWeapon(ctx, this);
       }
@@ -1354,10 +1436,25 @@ window.EdgeDuel = window.EdgeDuel || {};
         this.state === 'attack' && this.currentMove && this.moveTime >= this.currentMove.startup && this.moveTime <= this.currentMove.startup + this.currentMove.active
           ? 16
           : 0;
-      ctx.fillStyle = strokeColor;
+      const frontHandX = f * (15 + punchExtend);
+      const frontHandY = -this.h * 0.48 + crouchY * 0.5 + breath * 0.4;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(this.facing * (15 + punchExtend), -this.h * 0.48, 5, 0, Math.PI * 2);
+      ctx.moveTo(f * 10, torsoTop + 6);
+      ctx.lineTo(f * (12 + punchExtend * 0.45), torsoTop + 15);
+      ctx.lineTo(frontHandX, frontHandY);
+      ctx.stroke();
+
+      // Colored armored gauntlet on front hand
+      ctx.fillStyle = bodyColor;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(frontHandX, frontHandY, 5.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
       // Block / Parry Force-Field Shield Arc
       if (this.state === 'block') {
